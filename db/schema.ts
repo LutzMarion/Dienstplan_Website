@@ -7,6 +7,7 @@ export const shifts = sqliteTable("shifts", {
 });
 export const profiles = sqliteTable("profiles", {
  userId: text("user_id").primaryKey(),
+ team: text("team"),
  login: text("login").notNull().unique(),
  hash: text("hash").notNull(),
  salt: text("salt").notNull(),

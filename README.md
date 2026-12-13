@@ -1,6 +1,10 @@
 # Dienstplan_Website
 
-Schichtzeit ist ein gemeinsamer Wochenkalender für Dienstzeiten. Mitglieder legen mit einem Teamcode ein eigenes Konto an. Der gespeicherte Name wird bei jedem Dienst automatisch übernommen. Im gemeinsamen Kalender können Mitglieder neue eigene Dienste ändern und löschen. Ältere Online-Einträge ohne Kontozuordnung bleiben lesbar.
+Schichtzeit hat zwei gemeinsame Kalender. Festangestellte sehen ihren Kalender und können den Aushilfenkalender zum Lesen öffnen. Aushilfen sehen nur ihren Kalender. Jedes Mitglied kann nur eigene Dienste bearbeiten oder löschen.
+
+Neue Konten werden beim Registrieren per Gruppencode zugeordnet. Bestehende Konten geben den Code einmalig nach der Anmeldung ein. Bis dahin bleiben ihre Dienste ausgeblendet. Dienste ohne Kontozuordnung werden online keiner Gruppe angezeigt. Gruppencodes nur an Mitglieder der jeweiligen Gruppe geben.
+
+Bei normaler Arbeitszeit können Kochen, Theke, Service, Richten und Sonstiges kombiniert werden. Die Auswahl erscheint auch im Monatsnachweis.
 
 Ein Arbeitstag reicht von 06:00 Uhr bis 06:00 Uhr am Folgetag (Europe/Berlin). Vor 06:00 Uhr gilt der Vortag als heute. Das gespeicherte Datum bezeichnet den Arbeitstag. Uhrzeiten vor 06:00 Uhr liegen am folgenden Kalendertag.
 
@@ -22,7 +26,7 @@ npm run build
 Lege für die lokale Entwicklung eine Datei namens `.dev.vars` mit einem eigenen Testcode an. Sie ist von Git ausgeschlossen.
 
 ```sh
-printf 'TEAM_CODE=%s\n' "$(openssl rand -hex 10)" > .dev.vars
+printf 'STAFF_CODE=%s\nHELPERS_CODE=%s\n' "$(openssl rand -hex 10)" "$(openssl rand -hex 10)" > .dev.vars
 ```
 
 Initialisiere eine **neue** lokale Datenbank einmalig mit den folgenden Befehlen. Bei einer bestehenden Datenbank nur noch nicht angewendete SQL-Dateien ausführen.
@@ -35,7 +39,7 @@ done
 npm start
 ```
 
-Öffne die im Terminal ausgegebene Adresse auf localhost und wähle **Konto anlegen**. Verwende den lokalen Teamcode aus `.dev.vars`. Nach Quellcodeänderungen erneut bauen und starten.
+Öffne die im Terminal ausgegebene Adresse auf localhost und wähle **Konto anlegen**. Verwende den passenden lokalen Gruppencode aus `.dev.vars`. Nach Quellcodeänderungen erneut bauen und starten.
 
 ## Aufbau
 
@@ -44,4 +48,4 @@ npm start
 - `db/schema.ts` und `drizzle/` enthalten das Schema und die Migrationen für D1.
 - `app/`, `components/`, `scripts/` und `vite.config.ts` gehören zur Vinext-Buildumgebung.
 
-Für den Onlinebetrieb sind HTTPS, die D1-Bindung `DB` und das serverseitige Secret `TEAM_CODE` erforderlich. Den produktiven Code separat verwalten. Alle registrierten Mitglieder sehen den gesamten Teamplan. Änderungen auf GitHub werden nicht automatisch auf die gehostete Website übertragen.
+Für den Onlinebetrieb sind HTTPS, die D1-Bindung `DB` und zwei unterschiedliche serverseitige Secrets erforderlich. `STAFF_CODE` ist für Festangestellte, `HELPERS_CODE` für Aushilfen. Die produktiven Codes separat verwalten. Änderungen auf GitHub werden nicht automatisch auf die gehostete Website übertragen.
