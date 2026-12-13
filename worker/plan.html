@@ -112,7 +112,7 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 <style>
 #export{padding:9px;min-height:40px;color:#09695e}
 #report{width:min(510px,96%)}
-#report select{width:100%;margin-top:5px;padding:8px 12px;appearance:auto}
+#kind,#report select{width:100%;margin-top:5px;padding:8px 12px;appearance:auto}
 #report table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}
 #report th,#report td{text-align:right;border-bottom:1px solid #e4e9e9;padding:7px 3px}
 #report th:first-child,#report td:first-child,#report .periods{text-align:left}
@@ -135,6 +135,10 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
  #report td:nth-child(3){grid-column:2}
  #report td:nth-child(4){grid-column:3}
 }
+#preview .periods small{display:block;color:#43635f;font-size:12px}
+#preview .periods small+span{margin-top:5px}
+.event .full .kind{font-weight:650}
+.event .short em{display:block;font-style:normal;font-weight:650;margin-top:3px}
 #summary{background:#e5f6ef;color:#13584d;padding:12px;border-radius:10px;font-weight:650}
 #preview{max-height:32dvh;overflow:auto}#report p{color:#516269}
 @media(max-width:580px){#export span{display:none}#export{margin-left:auto}#newShift{margin-left:0}nav{gap:5px}}
@@ -146,14 +150,21 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 <label>Monat<input id="month" type="month" required></label>
 <div id="summary"></div>
 <div id="preview"></div>
-<p>Pausen sind bezahlt und in den Stunden enthalten. Nachtdienste (+1) zählen zum Starttag. Beide Seiten können den Nachweis unterschreiben.</p>
+<p>Nur Arbeitszeit und Schule zählen zur bezahlten Summe, einschließlich der Pausen. Nachtdienste (+1) zählen zum Starttag. Beide Seiten können den Nachweis unterschreiben.</p>
 <button class="primary" id="download">PDF herunterladen</button>
 </dialog>
 <dialog id="modal"><form id="form"><div><h2 id="title"></h2><button class="square push" type="button" id="close" aria-label="Schließen">✕</button></div>
 <output id="person"></output>
+<label>Typ<select id="kind" required>
+<option value="work">Normale Arbeitszeit</option>
+<option value="sick">Krank</option>
+<option value="vacation">Urlaub</option>
+<option value="school">Schule</option>
+<option value="seminar">Seminar</option>
+</select></label>
 <label>Datum<input type="date" id="day" required></label>
 <div><label>Beginn<input type="time" id="start" required></label><label>Ende<input type="time" id="end" required></label></div>
-<label>Bezahlte Pause in Minuten<input type="number" id="pause" min="0" max="1439" required></label>
+<label>Pause in Minuten<input type="number" id="pause" min="0" max="1439" required></label>
 <label>Notiz (optional)<input id="note" maxlength="200" placeholder="z. B. Einsatzort"></label>
 <p id="duration"></p><p id="error" role="alert"></p><div><button type="button" id="del">Löschen</button><button id="save" class="primary push">Speichern</button></div></form></dialog>
 <script>
@@ -252,6 +263,13 @@ $('export').onclick=async()=>{
 }
 $('dismiss').onclick=()=>$('report').close()
 $('employee').onchange=$('month').oninput=preview
+const kinds={
+ work:['Arbeitszeit','A'],sick:['Krank','K'],vacation:['Urlaub','U'],
+ school:['Schule','Sch'],seminar:['Seminar','Sem']
+}
+const countsAsPaid=r=>!r.kind||r.kind==='work'||r.kind==='school'
+const paidMinutes=r=>countsAsPaid(r)?lengthOf(r):0
+const kindOf=r=>kinds[r.kind]||kinds.work
 const hm=n=>Math.floor(n/60)+':'+pad(n%60)
 function monthly(){
  const name=$('employee').value,month=$('month').value
@@ -261,7 +279,7 @@ function monthly(){
  let total=0,breaks=0,worked=0
  for(let d=first;iso(d).startsWith(month+'-');d=add(d,1)){
   const records=selected.filter(r=>r.day===iso(d))
-  const paid=records.reduce((n,r)=>n+lengthOf(r),0),pause=records.reduce((n,r)=>n+r.pause,0)
+  const paid=records.reduce((n,r)=>n+paidMinutes(r),0),pause=records.reduce((n,r)=>n+r.pause,0)
   total+=paid;breaks+=pause;if(paid)worked++
   days.push({date:fmt(d,{weekday:'long'}).slice(0,2)+'  '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.',weekend:[0,6].includes(d.getDay()),paid,pause,records})
  }
@@ -273,12 +291,12 @@ function shiftRange(r){
 function preview(){
  const m=monthly()
  $('download').disabled=!m
- $('summary').textContent=m?hours(m.total)+' · '+m.worked+(m.worked===1?' Arbeitstag':' Arbeitstage'):'Bitte Monat auswählen'
- const rows=m?.days.filter(d=>d.paid).map(d=>{
-  const times=d.records.map(r=>'<span>'+esc(shiftRange(r))+'</span>').join('')
+ $('summary').textContent=m?hours(m.total)+' · '+m.worked+(m.worked===1?' bezahlter Tag':' bezahlte Tage'):'Bitte Monat auswählen'
+ const rows=m?.days.filter(d=>d.records.length).map(d=>{
+  const times=d.records.map(r=>'<span>'+esc(shiftRange(r))+'</span><small>'+kindOf(r)[0]+'</small>').join('')
   return '<tr><td>'+d.date+'</td><td class="periods">'+times+'</td><td>'+hm(d.pause)+'</td><td>'+hm(d.paid)+'</td></tr>'
  }).join('')
- $('preview').innerHTML=rows?'<table><thead><tr><th>Tag</th><th class="periods">Start – Ende</th><th>Pause</th><th>Arbeitszeit</th></tr></thead><tbody>'+rows+'</tbody></table>':''
+ $('preview').innerHTML=rows?'<table><thead><tr><th>Tag</th><th class="periods">Start – Ende</th><th>Pause</th><th>Bezahlt</th></tr></thead><tbody>'+rows+'</tbody></table>':''
  $('preview').scrollTop=0
 }
 $('download').onclick=()=>{
@@ -291,6 +309,7 @@ $('download').onclick=()=>{
  }
  function box(y,h,fill){doc.setFillColor(fill).rect(15,y,180,h,'F')}
  function line(x,y,end){doc.setDrawColor('#8ea6a2').setLineWidth(.25).line(x,y,end,y)}
+ function pageHeader(){
  text('Schichtzeit',15,15,12,true,teal)
  text(m.label,195,15,12,true,teal,'right')
  text('Arbeitszeitnachweis',15,26,21,true)
@@ -300,23 +319,33 @@ $('download').onclick=()=>{
  ctx.fillStyle=ink;ctx.font='bold 50px system-ui';ctx.fillText(m.name,0,62,1790)
  doc.addImage(canvas.toDataURL('image/png'),'PNG',15,29,150,7.5)
  box(40,8,teal)
- for(const [label,x,align] of [['Tag',18,'left'],['Dienstzeiten',47,'left'],['Pause',155,'right'],['Bezahlt (h:mm)',191,'right']])text(label,x,45.4,9,true,'#ffffff',align)
+ for(const [label,x,align] of [['Tag',18,'left'],['Typ',45,'left'],['Start – Ende',87,'left'],['Pause',155,'right'],['Bezahlt (h:mm)',191,'right']])text(label,x,45.4,9,true,'#ffffff',align)
+ }
+ pageHeader()
  let y=48
  for(const d of m.days){
-  if(d.weekend)box(y,6.1,'#edf3f3')
-  else if(d.paid)box(y,6.1,'#f3fbf9')
-  text(d.date,18,y+4.3,9,false,d.weekend?muted:ink)
-  const times=d.records.map(shiftRange).join('  /  ')
-  text(d.records.length>4?d.records.length+' Dienste':times||'–',47,y+4.3,d.records.length>=4?7.3:9)
-  text(d.paid?hm(d.pause):'–',155,y+4.3,9,false,muted,'right')
-  text(d.paid?hm(d.paid):'–',191,y+4.3,9,!!d.paid,ink,'right')
-  y+=6.1
+  const count=Math.max(1,d.records.length)
+  if(y+count*6.1>238&&count<=31){doc.addPage();pageHeader();y=48}
+  for(let i=0;i<count;i++){
+   if(y+6.1>238){doc.addPage();pageHeader();y=48}
+   const r=d.records[i]
+   if(d.weekend)box(y,6.1,'#edf3f3')
+   else if(r)box(y,6.1,'#f3fbf9')
+   if(i===0||y===48)text(d.date,18,y+4.3,9,false,d.weekend?muted:ink)
+   text(r?kindOf(r)[0]:'–',45,y+4.3)
+   text(r?shiftRange(r):'–',87,y+4.3)
+   if(i===count-1){
+    text(r?hm(d.pause):'–',155,y+4.3,9,false,muted,'right')
+    text(r?hm(d.paid):'–',191,y+4.3,9,!!r,ink,'right')
+   }
+   y+=6.1
+  }
  }
  box(y+1,9,'#d7f0e9')
- text('Gesamt  ·  '+m.worked+(m.worked===1?' Arbeitstag':' Arbeitstage'),18,y+7,10,true)
+ text('Gesamt  ·  '+m.worked+(m.worked===1?' bezahlter Tag':' bezahlte Tage'),18,y+7,10,true)
  text(hm(m.breaks),155,y+7,10,true,ink,'right')
  text(hm(m.total),191,y+7,11,true,teal,'right')
- text('Bezahlte Pausen sind in den Stunden enthalten. Nachtdienste (+1) zählen zum Starttag.',15,y+15,8.5,false,muted)
+ text('Bezahlt werden Arbeitszeit und Schule inklusive Pausen. Nachtdienste (+1) zählen zum Starttag.',15,y+15,8.5,false,muted)
  text('Der Arbeitgeber bestätigt die aufgeführten Arbeitszeiten mit seiner Unterschrift.',15,259,9,true)
  for(const [name,x,width] of [['Ort und Datum',15,41],['Unterschrift Mitarbeiter',63,59],['Unterschrift Arbeitgeber',129,66]]){
   const field=new window.jspdf.AcroFormTextField()
@@ -338,7 +367,7 @@ function render(){
  $('dayView').setAttribute('aria-pressed',String(dayMode))
  $('prev').setAttribute('aria-label',dayMode?'Vorheriger Tag':'Vorherige Woche')
  $('next').setAttribute('aria-label',dayMode?'Nächster Tag':'Nächste Woche')
- document.querySelector('.stats').title=dayMode?'Dienste mit Beginn an diesem Tag':'Dienste mit Beginn in dieser Woche'
+ document.querySelector('.stats').title='Bezahlte Stunden aus Arbeitszeit und Schule nach Starttag'
  $('range').textContent=dayMode?fmt(selected,{day:'numeric',month:'long',year:'numeric'}):(same?week.getDate()+'.':fmt(week,{day:'numeric',month:'short'}))+' – '+fmt(last,{day:'numeric',month:same?'long':'short',year:'numeric'})
  const names=[...new Set(data.map(r=>r.name))].sort((a,b)=>a.localeCompare(b,'de'))
  filter.replaceChildren(new Option('Ganzes Team',''))
@@ -346,8 +375,8 @@ function render(){
  for(const n of names){filter.add(new Option(n,n))}
  if(names.includes(chosen))filter.value=chosen
  const rows=data.filter(r=>(!filter.value||r.name===filter.value)&&r.day>=iso(week)&&r.day<=iso(last)).sort((a,b)=>a.start.localeCompare(b.start))
- $('count').innerHTML=icon('M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3')+rows.length+(rows.length===1?' Dienst':' Dienste')
- $('hours').innerHTML=icon('M12 2a10 10 0 1 0 .01 0M12 6v6l4 2')+hours(rows.reduce((a,r)=>a+lengthOf(r),0))
+ $('count').innerHTML=icon('M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3')+rows.length+(rows.length===1?' Eintrag':' Einträge')
+ $('hours').innerHTML=icon('M12 2a10 10 0 1 0 .01 0M12 6v6l4 2')+hours(rows.reduce((a,r)=>a+paidMinutes(r),0))+' bezahlt'
  const scroller=$('list')
  const grid=document.createElement('div')
  grid.className='grid'
@@ -403,10 +432,10 @@ function layout(items,col,d){
    btn.className='event'
    btn.style.cssText='--tint:'+tint+';--stripe:'+stripe+';top:calc('+Math.min(1422,a)/14.4+'% + 1px);height:calc('+Math.max(b-a,18)/14.4+'% - 2px);left:calc('+lane*width+'% + 2px);width:calc('+width+'% - 4px)'
    const time=r.start+' – '+r.end+(r.end<r.start?' (+1)':'')
-   btn.title=[r.name,time,hours(lengthOf(r)),r.note].filter(Boolean).join(' · ')
+   btn.title=[r.name,kindOf(r)[0],time,hours(paidMinutes(r))+' bezahlt',r.note].filter(Boolean).join(' · ')
    btn.setAttribute('aria-label',btn.title)
    const initials=r.name.split(' ').map(part=>part[0]).slice(0,2).join('').toUpperCase()
-   btn.innerHTML='<div class="short"><b>'+esc(initials)+'</b><small>'+r.start+'<br>'+r.end+'</small></div><div class="full"><strong>'+esc(r.name)+'</strong><span>'+time+'</span>'+(r.pause?'<span>'+r.pause+' Min. bezahlte Pause</span>':'')+(r.note?'<span>'+esc(r.note)+'</span>':'')+'</div>'
+   btn.innerHTML='<div class="short"><b>'+esc(initials)+'</b><small>'+r.start+'<br>'+r.end+'<em>'+kindOf(r)[1]+'</em></small></div><div class="full"><strong>'+esc(r.name)+'</strong><span class="kind">'+kindOf(r)[0]+'</span><span>'+time+'</span>'+(r.pause?'<span>'+r.pause+' Min. Pause</span>':'')+(r.note?'<span>'+esc(r.note)+'</span>':'')+'</div>'
    btn.onclick=()=>!dayMode&&btn.offsetWidth<30?switchView(true,d):openForm(r.day,r)
    col.append(btn)
   }
@@ -450,8 +479,9 @@ function openForm(day,r,m=480){
  $('title').textContent=locked?'Dienst ansehen':r?'Dienst bearbeiten':'Dienst eintragen'
  $('del').hidden=!r||locked
  $('save').hidden=locked
- for(const field of $('form').querySelectorAll('input'))field.disabled=locked
+ for(const field of $('form').querySelectorAll('input,select'))field.disabled=locked
  $('person').textContent=r?.name||me.name
+ $('kind').value=r?.kind||'work'
  $('day').value=day
  $('start').value=r?.start||clock(m)
  $('end').value=r?.end||clock(m+480)
@@ -460,10 +490,10 @@ function openForm(day,r,m=480){
  update()
  $('modal').showModal()
 }
-const read=()=>({name:editing?.name||me.name,day:$('day').value,start:$('start').value,end:$('end').value,pause:Number($('pause').value),note:$('note').value.trim()})
+const read=()=>({kind:$('kind').value,name:editing?.name||me.name,day:$('day').value,start:$('start').value,end:$('end').value,pause:Number($('pause').value),note:$('note').value.trim()})
 function update(){
  const r=read()
- $('duration').textContent=validDuration(r)?hours(lengthOf(r))+' bezahlt'+(r.end<r.start?' · Ende am Folgetag':''):'Bitte prüfe Beginn, Ende und Pause.'
+ $('duration').textContent=validDuration(r)?hours(lengthOf(r))+(countsAsPaid(r)?' bezahlt':' · zählt nicht zur bezahlten Zeit')+(r.end<r.start?' · Ende am Folgetag':'')+(r.kind==='sick'?' · Das Team sieht „Krank“, aber keine Notiz.':''):'Bitte prüfe Beginn, Ende und Pause.'
 }
 $('form').oninput=update
 const localData=()=>JSON.parse(localStorage.getItem('schichtzeit-v1')||'[]')
@@ -473,7 +503,11 @@ async function load(){
  let result
  if(local){
   if(!me)return
-  result=localData().map(r=>({...r,editable:!r.owner||r.owner===me.login}))
+  result=localData().map(r=>{
+   const editable=!r.owner||r.owner===me.login
+   if(!editable&&r.kind==='sick')return {...r,note:'',editable}
+   return {...r,editable}
+  })
  }else{
   const response=await fetch('/api',{cache:'no-store'})
   if(id!==serial)return
