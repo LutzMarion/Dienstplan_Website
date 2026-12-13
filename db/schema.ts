@@ -24,3 +24,7 @@ export const attempts = sqliteTable("attempts", {
  count: integer("count").notNull(),
  expires: integer("expires").notNull()
 });
+export const administrator = sqliteTable("administrator", {
+ id: integer("id").primaryKey(),
+ userId: text("user_id").notNull()
+});

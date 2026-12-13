@@ -23,7 +23,7 @@ const equal=(a:string,b:string)=>Buffer.byteLength(a)===Buffer.byteLength(b)&&ti
 const lifetime=7*86400
 const cookie=(token:string)=>'__Host-schichtzeit='+token+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+(token?lifetime:0)
 type Team='staff'|'helpers'
-type Codes={STAFF_CODE?:string,HELPERS_CODE?:string}
+type Codes={ADMIN_CODE?:string,STAFF_CODE?:string,HELPERS_CODE?:string}
 function teamFromCode(code:unknown,env:Codes):Team|null{
  if(typeof code!=='string'||code.length>100)return null
  if(env.STAFF_CODE&&equal(code,env.STAFF_CODE))return 'staff'
@@ -36,7 +36,7 @@ export default {
  async fetch(req:Request,env:Cloudflare.Env & Codes){
  const u=new URL(req.url),path=u.pathname
  if(path==='/')return new Response(html,{headers:{...headers,'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}})
- if(!['/api','/api/register','/api/login','/api/logout','/api/join'].includes(path))return new Response('',{status:404})
+ if(!['/api','/api/register','/api/login','/api/logout','/api/join','/api/activate','/api/admin'].includes(path))return new Response('',{status:404})
  const db=env.DB!,now=Date.now()
  if(req.method!=='GET'&&(req.method!=='POST'||req.headers.get('Content-Type')!=='application/json'||req.headers.get('Origin')!==u.origin))return json(false,403)
  const token=await digest(req.headers.get('cookie')?.match(/(?:^|; *)__Host-schichtzeit=([a-f0-9-]{72})(?:;|$)/)?.[1]||'')
@@ -77,7 +77,18 @@ export default {
  }
  const user=await db.prepare('SELECT p.user_id,p.login,p.name,p.team FROM profiles p JOIN sessions s ON p.user_id=s.user_id WHERE s.token=? AND s.expires>?').bind(token,now).first<Profile>()
  if(!user)return fail('Bitte anmelden.',401)
- const profile={login:user.login,name:user.name,team:user.team}
+ const owner=await db.prepare('SELECT user_id FROM administrator WHERE id=1').first<{user_id:string}>()
+ const admin=owner?.user_id===user.user_id
+ const profile={login:user.login,name:user.name,team:user.team,admin,claimed:!!owner}
+ if(path==='/api/activate'&&req.method==='POST'){
+  if(!user.team||owner||body.login!==user.login)return fail('Aktivierung nicht möglich.',403)
+  const bucket=await digest('admin:'+user.user_id+':'+Math.floor(now/600000))
+  const hits=await db.prepare('INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count').bind(bucket,now+600000).first<{count:number}>()
+  if(!hits||hits.count>6)return fail('Bitte in zehn Minuten erneut versuchen.',429)
+  if(!env.ADMIN_CODE||typeof body.code!=='string'||!equal(body.code,env.ADMIN_CODE))return fail('Der Aktivierungscode stimmt nicht.',403)
+  const result=await db.prepare('INSERT OR IGNORE INTO administrator(id,user_id) VALUES(1,?)').bind(user.user_id).run()
+  return result.meta.changes?json(true):fail('Zugang bereits vergeben.',409)
+ }
  if(path==='/api/join'&&req.method==='POST'){
   if(user.team)return fail('Dieses Konto gehört bereits einer Gruppe an.',409)
   const bucket=await digest('join:'+user.user_id+':'+Math.floor(now/600000))
@@ -89,7 +100,22 @@ export default {
   if(!result.meta.changes)return fail('Die Gruppe wurde bereits festgelegt. Bitte neu laden.',409)
   return json({...profile,team})
  }
- if(path!=='/api')return json(false,405)
+ const correcting=path==='/api/admin'
+ if(correcting){
+  if(!admin||!user.team)return fail('Nur für die Verwaltung.',403)
+  if(req.method==='GET'){
+   const month=u.searchParams.get('month')||''
+   if(!/^\d{4}-\d{2}$/.test(month))return json(false,400)
+   const {results}=await db.prepare(`SELECT s.id,s.rev,s.payload,p.team,p.name FROM shifts s JOIN profiles p ON p.user_id=s.owner
+    WHERE p.team IN ('staff','helpers') AND substr(json_extract(s.payload,'$.day'),1,7)=?
+    AND coalesce(json_extract(s.payload,'$.kind'),'work')='work'`).bind(month).all<{id:string,rev:number,payload:string,team:Team,name:string}>()
+   return json({login:user.login,rows:results.map(({id,rev,payload,team,name})=>{
+    const {day,start,end,pause}=JSON.parse(payload)
+    return {id,rev,team,name,day,start,end,pause}
+   })})
+  }
+ }
+ if(!correcting&&path!=='/api')return json(false,405)
  if(!user.team){
   if(req.method==='GET')return json({user:profile,rows:[]})
   return fail('Bitte zuerst die Gruppe bestätigen.',403)
@@ -107,9 +133,10 @@ export default {
    return {...entry,id:r.id,rev:r.rev,editable}
   })})
  }
- const {id,rev,remove,day,start,end,pause,note,kind='work'}=body
+ const {id,rev,remove,day,start,end,pause,note='',kind='work'}=body
  if(!remove&&!['work','sick','vacation','seminar'].includes(kind))return json(false,400)
  if(body.login!==user.login||typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id)||!Number.isInteger(rev))return json(false,400)
+ if(correcting&&(remove||!rev||kind!=='work'))return json(false,400)
  const time=/^([01]\d|2[0-3]):[0-5]\d$/
  const mins=(s:string)=>Number(s.slice(0,2))*60+Number(s.slice(3))
  const allDay=kind==='sick'||kind==='vacation'||kind==='seminar'
@@ -121,6 +148,12 @@ export default {
   if(day>today&&kind!=='seminar')return fail('Für zukünftige Tage sind nur Seminare möglich.')
  }
  if(!remove&&!allDay&&(typeof start!=='string'||typeof end!=='string'||!time.test(start)||!time.test(end)||!Number.isInteger(pause)||pause<0||pause>=(mins(end)-mins(start)+1440)%1440))return json(false,400)
+ if(correcting){
+  const result=await db.prepare(`UPDATE shifts SET payload=json_set(payload,'$.day',?,'$.start',?,'$.end',?,'$.pause',?),rev=rev+1
+   WHERE id=? AND rev=? AND coalesce(json_extract(payload,'$.kind'),'work')='work'
+   AND owner IN (SELECT user_id FROM profiles WHERE team IN ('staff','helpers'))`).bind(day,start,end,pause,id,rev).run()
+  return result.meta.changes?json(true):fail('Dienst wurde geändert. Bitte die Liste neu öffnen.',409)
+ }
  let tasks=body.tasks
  if(kind!=='work'||remove)tasks=[]
  if(tasks===undefined&&rev){

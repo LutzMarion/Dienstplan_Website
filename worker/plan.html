@@ -191,11 +191,74 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 <button id="manage">Meine Einträge bearbeiten</button>
 <button id="skip">Zum Kalender</button>
 </dialog>
-<dialog id="account"><div class="row"><h2>Mein Konto</h2><button class="push" id="back" aria-label="Schließen">✕</button></div><p id="who"></p><button class="primary" id="logout">Abmelden</button></dialog>
+<style>
+#range{background:transparent;border:0;padding:2px;letter-spacing:-.4px;font-weight:750}
+#range:after{content:'';width:7px;height:7px;border:solid #09695e;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px;flex:none}
+#range:hover,.monthGrid button:hover{background:#e8f6f2}
+#jump select,#admin select{width:100%;margin-top:5px;padding:8px}
+#jump .row,#admin .row,#correct .row{margin:0 0 12px}
+#jump label,#admin label{margin:0}
+.weekPick{display:grid;grid-template-columns:1.45fr repeat(7,1fr);gap:0;width:100%;padding:0;text-align:center;border:none;border-radius:8px;font-size:14px}
+.weekPick b{color:#087365}.weekPick small{color:#819390;font-size:inherit}
+.weekPick.active,.weekPick:hover{background:#e2f5ee}
+.monthGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(92px,1fr);grid-template-rows:auto;min-height:100%;background:#e2e8e8;gap:1px}
+.monthGrid>strong{text-align:center;background:#f6faf9;color:#52686a;padding:9px;font-size:13px;position:sticky;top:0;z-index:1}
+.monthGrid button{border:0;border-radius:0;padding:7px;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;text-align:left;font-size:13px}
+.monthGrid .off{background:#f8fafb}.monthGrid .current{background:#f0faf6}
+.monthGrid time{align-self:flex-start;display:inline-block;text-align:center;padding:3px 6px;border-radius:8px}
+.monthGrid .current time{background:#09695e;color:white}
+.monthGrid span{display:flex;justify-content:space-between;align-items:baseline;gap:4px;padding:4px 6px;background:#def2ed;color:#12534c;border-radius:6px;margin-top:3px;font-variant-numeric:tabular-nums}
+.monthGrid span.mark{background:#eee9fa;color:#634d88}
+.monthGrid i{font-style:normal;overflow-wrap:anywhere;font-weight:500}
+.monthGrid b{white-space:nowrap}.monthGrid em{display:none}
+#admin{width:min(590px,96%)}#adminLink{margin-bottom:14px;width:100%}
+#adminList button{width:100%;margin:6px 0;justify-content:space-between;text-align:left;overflow-wrap:anywhere}
+#adminList small{display:block;color:#546866;margin-top:4px;font-weight:450}
+#adminList b{white-space:nowrap;color:#09695e}
+#adminStatus,#activateError,#fixError{font-size:14px;color:#93452a}
+#adminList{max-height:49dvh;overflow:auto}
+@media(max-width:1260px){.toolbar{flex-wrap:wrap}.stats{order:5;width:100%;justify-content:center}.filter{margin-left:auto}}
+@media(max-width:900px){
+ .toolbar .switch{width:62%}.toolbar .filter{width:36%}
+ .toolbar .switch button{padding:0 2px}
+ .monthGrid{display:block}.monthGrid>strong,.monthGrid .off{display:none}
+ .monthGrid button{width:100%;display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:5px;border-bottom:1px solid #e6ebeb;min-height:35px;padding:5px 8px}
+ .monthGrid section{display:flex;gap:4px;flex-wrap:wrap}
+ .monthGrid time{align-self:center;width:54px;flex:none}.monthGrid em{display:inline;font-style:normal}
+ .monthGrid span{margin:0}
+}
+@media(max-width:440px){
+ #range{font-size:clamp(12px,3.8vw,16px);gap:2px}
+ #jump,#admin,#correct{padding:14px}
+ .toolbar .filter svg{display:none}.toolbar .filter select{padding-left:6px;font-size:12px}
+ .toolbar .switch button{font-size:clamp(11px,3.3vw,13px)}
+}
+</style>
+<dialog id="jump" aria-labelledby="jumpTitle">
+<div class="row"><h2 id="jumpTitle">Woche wählen</h2><button class="push" id="jumpClose" aria-label="Schließen">✕</button></div>
+<div class="row"><button id="earlier" aria-label="Monat zurück">‹</button><label>Monat<select id="pickMonth"></select></label><label>Jahr<select id="pickYear"></select></label><button id="later" aria-label="Monat vor">›</button></div>
+<div id="weeks"></div>
+</dialog>
+<dialog id="activate"><form id="claim"><div><h2>Admin-Zugang</h2><button type="button" class="push" id="cancelClaim" aria-label="Schließen">✕</button></div>
+<p>Der Zugang wird einmalig mit deinem Konto verknüpft.</p>
+<label>Aktivierungscode<input type="password" id="ownerCode" required autocomplete="off"></label>
+<p id="activateError" role="alert"></p><button class="primary">Zugang aktivieren</button></form></dialog>
+<dialog id="admin" aria-labelledby="adminTitle">
+<div class="row"><h2 id="adminTitle">Arbeitszeiten verwalten</h2><button id="adminClose" class="push" aria-label="Schließen">✕</button></div>
+<div class="row"><label>Monat<input type="month" id="adminMonth" required></label></div>
+<div class="row"><label>Gruppe<select id="adminTeam"><option value="">Beide Gruppen</option><option value="staff">Festangestellte</option><option value="helpers">Aushilfen</option></select></label>
+<label>Mitarbeiter<select id="adminPerson"></select></label></div>
+<p id="adminStatus" role="status"></p><div id="adminList"></div></dialog>
+<dialog id="correct"><form id="fix"><div><h2>Arbeitszeit ändern</h2><button type="button" class="push" id="fixClose" aria-label="Schließen">✕</button></div>
+<p id="fixName"></p><label>Arbeitstag<input id="fixDay" type="date" required></label>
+<div class="row"><label>Beginn<input id="fixStart" type="time" required></label><label>Ende<input id="fixEnd" type="time" required></label></div>
+<label>Pause in Minuten<input id="fixPause" type="number" min="0" required></label>
+<p id="fixError" role="alert"></p><button id="fixSave" class="primary">Änderung speichern</button></form></dialog>
+<dialog id="account"><div class="row"><h2>Mein Konto</h2><button class="push" id="back" aria-label="Schließen">✕</button></div><p id="who"></p><button id="adminLink" hidden>Admin-Bereich</button><button class="primary" id="logout">Abmelden</button></dialog>
 <div id="app" hidden><header><nav><svg style="width:35px;height:35px" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#09695e"/><g stroke="white" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M27 14A10 10 0 1 1 20 8M18 12v7l5 3"/></g><circle cx="26" cy="9" r="3" fill="#ffce80"/></svg>Schichtzeit<button id="export" class="push" title="Monatsnachweis" aria-label="Monatsnachweis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Monatsnachweis</span></button><button id="profile" style="margin-left:0" aria-label="Mein Konto"></button><button class="primary push" aria-label="Dienst eintragen" id="newShift">Dienst eintragen</button></nav></header>
 <main><div id="teams" role="group" aria-label="Gruppenkalender">
 <button id="staff" hidden>Festangestellte</button><button id="helpers">Aushilfen</button><small id="readOnly" hidden>Nur Lesen</small>
-</div><div class="row toolbar"><button id="prev" class="square" aria-label="Vorherige Woche"></button><strong id="range" class="range"></strong><button id="next" class="square" aria-label="Nächste Woche"></button><button id="today">Heute</button><div class="switch" role="group" aria-label="Kalenderansicht"><button id="weekView" aria-pressed="true">Woche</button><button id="dayView" aria-pressed="false">Tag</button><button id="agendaView" aria-label="Wochenliste" aria-pressed="false">Liste</button></div><div class="stats" title="Dienste mit Beginn in dieser Woche"><span id="count"></span><span id="hours"></span></div><div class="filter"><select id="filter" aria-label="Person filtern"><option value="">Ganzes Team</option></select></div></div>
+</div><div class="row toolbar"><button id="prev" class="square" aria-label="Vorherige Woche"></button><button id="range" class="range" aria-haspopup="dialog" title="Woche wählen"></button><button id="next" class="square" aria-label="Nächste Woche"></button><button id="today">Heute</button><div class="switch" role="group" aria-label="Kalenderansicht"><button id="weekView" aria-pressed="true">Woche</button><button id="dayView" aria-pressed="false">Tag</button><button id="agendaView" aria-label="Wochenliste" aria-pressed="false">Liste</button><button id="monthView" aria-pressed="false">Monat</button></div><div class="stats" title="Dienste mit Beginn in dieser Woche"><span id="count"></span><span id="hours"></span></div><div class="filter"><select id="filter" aria-label="Person filtern"><option value="">Ganzes Team</option></select></div></div>
 <div id="list" role="region" aria-label="Wochenkalender"></div><footer id="status" role="status"></footer></main></div>
 <style>
 #export{padding:9px;min-height:40px;color:#09695e}
@@ -296,7 +359,7 @@ const offsetOf=minute=>(minute-cutoff+1440)%1440
 const orderMinute=r=>allDay(r)?-1:offsetOf(mins(r.start))
 let displayedDay=berlinDay()
 const todayDate=()=>new Date(berlinDay()+'T12:00')
-let agenda=false,selected=todayDate(),dayMode=false,data=[],editing=null,serial=0
+let monthMode=false,agenda=false,selected=todayDate(),dayMode=false,data=[],editing=null,serial=0
 let me=null,register=false,calendar=null
 const teamNames={helpers:'Aushilfen',staff:'Festangestellte'}
 const readOnly=()=>!!me&&calendar!==me.team
@@ -360,7 +423,7 @@ function showUser(user){
   return
  }
  if(!me){
-  serial++;data=[];editing=null;$('arrival').close()
+  resetAdmin();serial++;data=[];editing=null;$('arrival').close()
   $('report').close();$('preview').replaceChildren();$('employee').replaceChildren();$('summary').textContent='';$('pauseCheck').close();$('modal').close();$('account').close();$('form').reset();$('person').textContent=$('who').textContent=''
   $('filter').value='';render();return
  }
@@ -368,7 +431,7 @@ function showUser(user){
  $('profile').title='Mein Konto · '+me.name
  const initials=me.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase()
  $('profile').innerHTML='<span>'+esc(innerWidth<=580?initials:me.name)+'</span>'
- displayedDay=berlinDay();selected=todayDate();dayMode=false;agenda=false;render();focusDay(480)
+ displayedDay=berlinDay();selected=todayDate();dayMode=false;agenda=false;monthMode=false;render();focusDay(480)
  $('dateLine').textContent=fmt(selected,{weekday:'long',day:'numeric',month:'long',year:'numeric'})
  $('otherDay').hidden=true
  $('no').setAttribute('aria-expanded','false')
@@ -398,7 +461,11 @@ $('manage').onclick=()=>{
  $('filter').value=me.name
  render()
 }
-$('profile').onclick=()=>$('account').showModal()
+$('profile').onclick=()=>{
+ $('adminLink').hidden=local||!me.admin&&me.claimed!==false
+ $('adminLink').textContent=me.admin?'Admin-Bereich':'Admin-Zugang aktivieren'
+ $('account').showModal()
+}
 $('back').onclick=()=>$('account').close()
 async function localAuth(body){
  const accounts=JSON.parse(localStorage.getItem('schichtzeit-users')||'[]')
@@ -595,6 +662,159 @@ function renderWeek(week,rows){
  container.replaceChildren(fragment)
  container.scrollTop=top
 }
+const monthStart=(d,delta=0)=>new Date(d.getFullYear(),d.getMonth()+delta,1,12)
+let pick
+function showWeeks(d){
+ pick=monthStart(d)
+ const y=pick.getFullYear(),m=pick.getMonth()
+ $('pickMonth').replaceChildren()
+ for(let n=0;n<12;n++)$('pickMonth').add(new Option(fmt(new Date(y,n,1),{month:'long'}),n))
+ $('pickMonth').value=m
+ $('pickYear').replaceChildren()
+ for(let n=y-20;n<=y+10;n++)$('pickYear').add(new Option(n,n))
+ $('pickYear').value=y
+ $('weeks').innerHTML='<div class="weekPick"><b>KW</b>'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<span>'+t+'</span>').join('')+'</div>'
+ for(let mon=monday(pick);mon<monthStart(pick,1);mon=add(mon,7)){
+  const first=monday(new Date(add(mon,3).getFullYear(),0,4,12))
+  const kw=1+Math.round((mon-first)/604800000)
+  const btn=document.createElement('button')
+  btn.className='weekPick'+(iso(monday(selected))===iso(mon)?' active':'')
+  btn.setAttribute('aria-label','KW '+kw+', '+fmt(mon)+' bis '+fmt(add(mon,6)))
+  btn.innerHTML='<b>'+kw+'</b>'
+  for(let n=0;n<7;n++){
+   const date=add(mon,n),tag=date.getMonth()===m?'span':'small'
+   btn.innerHTML+='<'+tag+'>'+date.getDate()+'</'+tag+'>'
+  }
+  btn.onclick=()=>{$('jump').close();switchView(false,mon)}
+  $('weeks').append(btn)
+ }
+}
+$('range').onclick=()=>{showWeeks(selected);$('jump').showModal()}
+$('jumpClose').onclick=()=>$('jump').close()
+$('pickYear').onchange=$('pickMonth').onchange=()=>showWeeks(new Date(+$('pickYear').value,+$('pickMonth').value,1,12))
+$('earlier').onclick=()=>showWeeks(monthStart(pick,-1))
+$('later').onclick=()=>showWeeks(monthStart(pick,1))
+function renderMonth(first,last,rows){
+ const grid=document.createElement('div')
+ grid.className='monthGrid'
+ grid.innerHTML=['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<strong>'+t+'</strong>').join('')
+ const groups=new Map()
+ for(const r of rows){
+  if(!groups.has(r.day))groups.set(r.day,new Map())
+  const day=groups.get(r.day)
+  if(!day.has(r.name))day.set(r.name,[])
+  day.get(r.name).push(r)
+ }
+ const today=berlinDay()
+ for(let d=monday(first);d<=add(monday(last),6);d=add(d,1)){
+  if(d<first||d>last){grid.insertAdjacentHTML('beforeend','<div class="off"></div>');continue}
+  const key=iso(d),btn=document.createElement('button')
+  if(key===today)btn.className='current'
+  btn.onclick=()=>switchView(true,d)
+  const lines=[]
+  for(const [name,entries] of [...(groups.get(key)||[])].sort(([a],[b])=>a.localeCompare(b,'de'))){
+   const work=entries.filter(r=>!allDay(r))
+   const labels=[...new Set(entries.filter(allDay).map(r=>kindOf(r)[0]))]
+   if(work.length)labels.unshift(hm(paidTotal(work))+' h')
+   lines.push('<span class="'+(work.length?'':'mark')+'"><i>'+esc(name)+'</i><b>'+labels.join('<br>')+'</b></span>')
+  }
+  btn.innerHTML='<time datetime="'+key+'"><em>'+fmt(d,{weekday:'long'}).slice(0,2)+' </em>'+d.getDate()+'</time><section>'+lines.join('')+'</section>'
+  grid.append(btn)
+ }
+ $('list').replaceChildren(grid)
+}
+let adminRows=[],correction=null,requestId=0
+function resetAdmin(){
+ requestId++;adminRows=[];correction=null
+ for(const id of ['admin','correct','activate','jump'])$(id).close()
+ $('adminList').replaceChildren();$('adminPerson').replaceChildren();$('fixName').textContent=''
+ $('claim').reset();$('fix').reset()
+}
+$('adminLink').onclick=()=>{
+ $('account').close()
+ if(me.admin)return openAdmin()
+ $('activateError').textContent='';$('activate').showModal()
+}
+$('cancelClaim').onclick=()=>$('activate').close()
+$('activate').onclose=()=>$('claim').reset()
+$('claim').onsubmit=async e=>{
+ e.preventDefault()
+ const current=me
+ try{
+  await accountAction('activate',{login:me.login,code:$('ownerCode').value.trim()})
+  if(me!==current)return
+  me.admin=true;$('activate').close();openAdmin()
+ }catch(err){$('activateError').textContent=err.message}
+}
+function openAdmin(){
+ $('adminMonth').value=iso(selected).slice(0,7)
+ $('adminTeam').value=''
+ $('adminPerson').replaceChildren()
+ $('admin').showModal();fetchAdmin()
+}
+$('adminClose').onclick=()=>resetAdmin()
+$('admin').oncancel=()=>resetAdmin()
+$('adminMonth').onchange=()=>fetchAdmin()
+async function fetchAdmin(){
+ const ticket=++requestId
+ adminRows=[];$('adminList').replaceChildren()
+ $('adminStatus').textContent='Dienste werden geladen …'
+ try{
+  const res=await fetch('/api/admin?month='+encodeURIComponent($('adminMonth').value),{cache:'no-store'})
+  const result=await res.json()
+  if(ticket!==requestId)return
+  if(!res.ok||result.login!==me.login)throw Error()
+  adminRows=result.rows.sort((a,b)=>b.day.localeCompare(a.day)||orderByTime(a,b))
+  renderAdmin()
+ }catch{if(ticket===requestId)$('adminStatus').textContent='Dienste konnten nicht geladen werden. Bitte Monat und Anmeldung prüfen.'}
+}
+$('adminTeam').onchange=()=>{$('adminPerson').value='';renderAdmin()}
+$('adminPerson').onchange=renderAdmin
+function renderAdmin(){
+ const rows=adminRows.filter(r=>!$('adminTeam').value||r.team===$('adminTeam').value)
+ const person=$('adminPerson'),previous=person.value
+ const names=[...new Set(rows.map(r=>r.name))].sort((a,b)=>a.localeCompare(b,'de'))
+ person.replaceChildren(new Option('Alle',''),...names.map(n=>new Option(n,n)))
+ if(names.includes(previous))person.value=previous
+ const list=$('adminList')
+ list.replaceChildren()
+ for(const r of rows){
+  if(person.value&&person.value!==r.name)continue
+  const btn=document.createElement('button')
+  btn.innerHTML='<span>'+esc(r.name)+'<small>'+fmt(new Date(r.day+'T12:00'))+' · '+teamNames[r.team]+'</small></span><b>'+esc(r.start)+' – '+esc(r.end)+' ›<small>'+Number(r.pause)+' Min. Pause</small></b>'
+  btn.onclick=()=>{
+   correction=r
+   $('fixError').textContent=''
+   $('fixName').textContent=r.name+' · '+teamNames[r.team]
+   $('fixDay').max=berlinDay()
+   $('fixDay').value=r.day;$('fixStart').value=r.start;$('fixEnd').value=r.end;$('fixPause').value=r.pause
+   $('correct').showModal()
+  }
+  list.append(btn)
+ }
+ $('adminStatus').textContent=list.childElementCount?'':'Keine Arbeitszeiten für diese Auswahl.'
+}
+$('fixClose').onclick=()=>$('correct').close()
+$('fix').onsubmit=e=>{e.preventDefault();saveCorrection()}
+async function saveCorrection(confirmed=false){
+ if(!$('fix').reportValidity()||!correction||$('fixSave').disabled)return
+ const {id,rev}=correction
+ const r={id,rev,login:me.login,day:$('fixDay').value,start:$('fixStart').value,end:$('fixEnd').value,pause:Number($('fixPause').value)}
+ if(!validDuration(r)){$('fixError').textContent='Bitte Beginn, Ende und Pause prüfen.';return}
+ if(!confirmed&&lengthOf(r)>360&&r.pause<30){
+  $('pauseMessage').textContent='Der Dienst dauert länger als sechs Stunden. Sind '+r.pause+' Minuten Pause korrekt?'
+  $('pauseCheck').showModal();return
+ }
+ $('fixSave').disabled=$('fixClose').disabled=true
+ try{
+  await accountAction('admin',r)
+  if(!$('admin').open)return
+  $('correct').close();$('adminMonth').value=r.day.slice(0,7)
+  await Promise.all([load(),fetchAdmin()])
+ }catch(err){$('fixError').textContent=err.message}
+ finally{$('fixSave').disabled=$('fixClose').disabled=false}
+}
+$('correct').oncancel=e=>{if($('fixSave').disabled)e.preventDefault()}
 function render(){
  const guest=readOnly()
  $('staff').hidden=me?.team!=='staff'
@@ -606,19 +826,21 @@ function render(){
  $('export').disabled=guest&&!data.length
  const previous=$('list').querySelector('.column')
  const scrollFraction=previous?.offsetHeight?$('list').scrollTop/previous.offsetHeight:0
- const week=dayMode?selected:monday(selected)
- const last=add(week,dayMode?0:6),same=last.getMonth()===week.getMonth(),filter=$('filter'),chosen=filter.value
+ const week=monthMode?monthStart(selected):dayMode?selected:monday(selected)
+ const last=monthMode?add(monthStart(week,1),-1):add(week,dayMode?0:6),same=last.getMonth()===week.getMonth(),filter=$('filter'),chosen=filter.value
  $('list').classList.toggle('daily',dayMode)
  $('list').setAttribute('aria-label',dayMode?'Tageskalender':'Wochenkalender')
- $('weekView').setAttribute('aria-pressed',String(!dayMode&&!agenda))
+ $('weekView').setAttribute('aria-pressed',String(!dayMode&&!agenda&&!monthMode))
+ $('monthView').setAttribute('aria-pressed',String(monthMode))
+ if(monthMode)$('list').setAttribute('aria-label','Monatskalender')
  $('agendaView').setAttribute('aria-pressed',String(agenda))
  $('list').classList.toggle('agenda',agenda)
  if(agenda)$('list').setAttribute('aria-label','Wochenliste')
  $('dayView').setAttribute('aria-pressed',String(dayMode))
- $('prev').setAttribute('aria-label',dayMode?'Vorheriger Tag':'Vorherige Woche')
- $('next').setAttribute('aria-label',dayMode?'Nächster Tag':'Nächste Woche')
+ $('prev').setAttribute('aria-label',monthMode?'Vorheriger Monat':dayMode?'Vorheriger Tag':'Vorherige Woche')
+ $('next').setAttribute('aria-label',monthMode?'Nächster Monat':dayMode?'Nächster Tag':'Nächste Woche')
  document.querySelector('.stats').title='Bezahlte Stunden je Arbeitstag ab 06:00 Uhr'
- $('range').textContent=dayMode?fmt(selected,{day:'numeric',month:'long',year:'numeric'}):(same?week.getDate()+'.':fmt(week,{day:'numeric',month:'short'}))+' – '+fmt(last,{day:'numeric',month:same?'long':'short',year:'numeric'})
+ $('range').textContent=monthMode?fmt(selected,{month:'long',year:'numeric'}):dayMode?fmt(selected,{day:'numeric',month:'long',year:'numeric'}):(same?week.getDate()+'.':fmt(week,{day:'numeric',month:'short'}))+' – '+fmt(last,{day:'numeric',month:same?'long':'short',year:'numeric'})
  const names=[...new Set([...(me&&!readOnly()?[me.name]:[]),...data.map(r=>r.name)])].sort((a,b)=>a.localeCompare(b,'de'))
  filter.replaceChildren(new Option('Ganzes Team',''))
 
@@ -627,6 +849,7 @@ function render(){
  const rows=data.filter(r=>(!filter.value||r.name===filter.value)&&r.day>=iso(week)&&r.day<=iso(last)).sort(orderByTime)
  $('count').innerHTML=icon('M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3')+rows.length+(rows.length===1?' Eintrag':' Einträge')
  $('hours').innerHTML=icon('M12 2a10 10 0 1 0 .01 0M12 6v6l4 2')+hours(paidTotal(rows))+' bezahlt'
+ if(monthMode)return renderMonth(week,last,rows)
  if(agenda)return renderWeek(week,rows)
  const scroller=$('list')
  const grid=document.createElement('div')
@@ -740,26 +963,28 @@ function showTime(){
  if(col)col.insertAdjacentHTML('beforeend','<div class="now" style="top:'+offsetOf(workClock().minute)/14.4+'%"></div>')
 }
 function focusDay(minute){
- if(agenda)return
+ if(agenda||monthMode)return
  const list=$('list')
  list.scrollTop=Math.max(0,(offsetOf(minute)-30)*list.querySelector('.column').offsetHeight/1440)
 }
-function switchView(single,date=selected,asList=false){
- const leavingList=agenda&&!asList
+function switchView(single,date=selected,asList=false,asMonth=false){
+ const leavingList=(agenda||monthMode)&&!asList&&!asMonth
+ monthMode=asMonth
  agenda=asList
  selected=date
  dayMode=single
  render()
  if(leavingList)focusDay(480)
- if(agenda)$('list').scrollTop=0
+ if(agenda||monthMode)$('list').scrollTop=0
 }
 $('agendaView').onclick=()=>switchView(false,selected,true)
-$('weekView').onclick=()=>switchView(false)
+$('weekView').onclick=()=>!dayMode&&!monthMode&&!agenda?$('range').click():switchView(false)
+$('monthView').onclick=()=>switchView(false,selected,false,true)
 $('dayView').onclick=()=>switchView(true)
 $('filter').onchange=render
-$('prev').onclick=()=>switchView(dayMode,add(selected,dayMode?-1:-7),agenda)
-$('next').onclick=()=>switchView(dayMode,add(selected,dayMode?1:7),agenda)
-$('today').onclick=()=>{switchView(dayMode,todayDate(),agenda);focusDay(480)}
+$('prev').onclick=()=>switchView(dayMode,monthMode?monthStart(selected,-1):add(selected,dayMode?-1:-7),agenda,monthMode)
+$('next').onclick=()=>switchView(dayMode,monthMode?monthStart(selected,1):add(selected,dayMode?1:7),agenda,monthMode)
+$('today').onclick=()=>{switchView(dayMode,todayDate(),agenda,monthMode);focusDay(480)}
 $('newShift').onclick=()=>openForm(iso(selected))
 $('close').onclick=()=>$('modal').close()
 function openForm(day,r,m=480,quick=false){
@@ -838,6 +1063,7 @@ async function load(){
   if(me&&payload.user.login!==me.login){showUser(null);return}
   if(!me||me.team!==payload.user.team)showUser(payload.user)
   if(!me.team)return
+  me.admin=payload.user.admin;me.claimed=payload.user.claimed
   result=payload.rows
  }
  if(JSON.stringify(data)!==JSON.stringify(result)){data=result;render()}
@@ -846,6 +1072,7 @@ async function load(){
 }
 function editPause(){
  $('pauseCheck').close()
+ if($('correct').open){$('fixPause').focus();$('fixPause').select();return}
  $('pause').focus()
  $('pause').select()
 }
@@ -853,6 +1080,7 @@ $('editPause').onclick=editPause
 $('pauseCheck').oncancel=e=>{e.preventDefault();editPause()}
 $('confirmPause').onclick=()=>{
  $('pauseCheck').close()
+ if($('correct').open)return saveCorrection(true)
  if($('modal').open)save(false,true)
 }
 async function save(remove,pauseConfirmed=false){
