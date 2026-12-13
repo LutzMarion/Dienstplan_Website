@@ -120,9 +120,44 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 <small id="localHint" hidden>Lokale Version · Konten und Dienste bleiben in diesem Browser. Bitte ein eigenes Testpasswort verwenden.</small>
 </form>
 </section>
+<style>
+#arrival{width:min(440px,94%);padding:26px}
+#arrival h2{font-size:clamp(23px,5vw,28px);letter-spacing:-.7px;line-height:1.16;margin:16px 0 20px}
+#arrival button{width:100%;margin-top:9px;min-height:46px;font-size:15px}
+#arrival #skip{border:0;color:#09695e}
+#dateLine{color:#09695e;font-size:14px;font-weight:650}
+#arrival #answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#otherDay{border-top:1px solid #d6e1de;margin:16px 0;padding-top:5px}
+#otherDay button{margin:0}
+.absence.seminar{background:#dcecff;border-color:#548bcd;color:#163e67}
+#list.agenda{background:#f9fbfb}
+.weekLine{display:flex;align-items:center;gap:10px;background:white;border-bottom:1px solid #e0e9e7;min-height:72px;padding:12px}
+.weekLine.current{background:#edfaf5;box-shadow:inset 4px 0 #087767}
+.weekLine .stamp{display:block;border:0;background:transparent;padding:0;width:54px;flex-shrink:0;text-align:center}
+.stamp b{display:block;font-size:19px}
+.records{flex:1;min-width:0;color:#596e72;font-size:14px}
+.records button{width:100%;display:block;text-align:left;padding:7px 10px;overflow-wrap:anywhere;line-height:1.4}
+.records button+button{margin-top:5px}
+.records span{display:block;font-weight:400;font-variant-numeric:tabular-nums}
+.subtotal{font-weight:650;font-size:14px;min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.weekLine .plus{width:38px;min-height:40px;padding:0;flex-shrink:0;color:#09695e}
+@media(max-width:900px){.toolbar .switch{width:55%}.toolbar .filter{width:43%}.toolbar .switch button{padding:0 4px;font-size:13px}.weekLine{gap:6px;padding:8px}.weekLine .stamp{width:40px}}
+@media(max-width:360px){.toolbar .switch button{font-size:12px;padding:0 2px}}
+</style>
+<dialog id="arrival" aria-labelledby="question">
+<div id="dateLine"></div>
+<h2 id="question">Hast du heute gearbeitet?</h2>
+<div id="answers"><button id="yes" class="primary">Ja</button><button id="no" aria-expanded="false" aria-controls="otherDay">Nein</button></div>
+<div id="otherDay" hidden>
+<label>Für welchen Tag möchtest du etwas eintragen?<input type="date" id="pastDate" required></label>
+<button id="backdate" class="primary">Eintrag nachholen</button>
+</div>
+<button id="manage">Meine Einträge bearbeiten</button>
+<button id="skip">Zum Kalender</button>
+</dialog>
 <dialog id="account"><div class="row"><h2>Mein Konto</h2><button class="push" id="back" aria-label="Schließen">✕</button></div><p id="who"></p><button class="primary" id="logout">Abmelden</button></dialog>
 <div id="app" hidden><header><nav><svg style="width:35px;height:35px" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#09695e"/><g stroke="white" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M27 14A10 10 0 1 1 20 8M18 12v7l5 3"/></g><circle cx="26" cy="9" r="3" fill="#ffce80"/></svg>Schichtzeit<button id="export" class="push" title="Monatsnachweis" aria-label="Monatsnachweis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Monatsnachweis</span></button><button id="profile" style="margin-left:0" aria-label="Mein Konto"></button><button class="primary push" aria-label="Dienst eintragen" id="newShift">Dienst eintragen</button></nav></header>
-<main><div class="row toolbar"><button id="prev" class="square" aria-label="Vorherige Woche"></button><strong id="range" class="range"></strong><button id="next" class="square" aria-label="Nächste Woche"></button><button id="today">Heute</button><div class="switch" role="group" aria-label="Kalenderansicht"><button id="weekView" aria-pressed="true">Woche</button><button id="dayView" aria-pressed="false">Tag</button></div><div class="stats" title="Dienste mit Beginn in dieser Woche"><span id="count"></span><span id="hours"></span></div><div class="filter"><select id="filter" aria-label="Person filtern"><option value="">Ganzes Team</option></select></div></div>
+<main><div class="row toolbar"><button id="prev" class="square" aria-label="Vorherige Woche"></button><strong id="range" class="range"></strong><button id="next" class="square" aria-label="Nächste Woche"></button><button id="today">Heute</button><div class="switch" role="group" aria-label="Kalenderansicht"><button id="weekView" aria-pressed="true">Woche</button><button id="dayView" aria-pressed="false">Tag</button><button id="agendaView" aria-label="Wochenliste" aria-pressed="false">Liste</button></div><div class="stats" title="Dienste mit Beginn in dieser Woche"><span id="count"></span><span id="hours"></span></div><div class="filter"><select id="filter" aria-label="Person filtern"><option value="">Ganzes Team</option></select></div></div>
 <div id="list" role="region" aria-label="Wochenkalender"></div><footer id="status" role="status"></footer></main></div>
 <style>
 #export{padding:9px;min-height:40px;color:#09695e}
@@ -165,7 +200,7 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 <label>Monat<input id="month" type="month" required></label>
 <div id="summary"></div>
 <div id="preview"></div>
-<p>Krank und Urlaub zählen mit 7:30 Std. pro Tag. Arbeitszeit und Schule zählen inklusive Pausen. Nachtdienste (+1) zählen zum Starttag. Beide Seiten können den Nachweis unterschreiben.</p>
+<p>Krank und Urlaub zählen mit 7:30 Std. pro Tag. Pausen sind bezahlt. Seminare sind reine Vermerke. Nachtdienste (+1) zählen zum Starttag. Beide Seiten können den Nachweis unterschreiben.</p>
 <button class="primary" id="download">PDF herunterladen</button>
 </dialog>
 <dialog id="modal"><form id="form"><div><h2 id="title"></h2><button class="square push" type="button" id="close" aria-label="Schließen">✕</button></div>
@@ -174,7 +209,6 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 <option value="work">Normale Arbeitszeit</option>
 <option value="sick">Krank</option>
 <option value="vacation">Urlaub</option>
-<option value="school">Schule</option>
 <option value="seminar">Seminar</option>
 </select></label>
 <label>Datum<input type="date" id="day" required></label>
@@ -190,7 +224,9 @@ $('next').innerHTML=icon('M9 6l6 6-6 6')
 $('filter').before()
 $('filter').insertAdjacentHTML('beforebegin',icon('M15 20v-2a6 5 0 0 0-12 0v2M9 3a4 4 0 1 0 .01 0M16 4q6 3 0 7m2 3q4 1 3 6'))
 const local=location.protocol==='file:',fmt=(d,options)=>d.toLocaleDateString('de-DE',options),iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),add=(d,i)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+i,12),monday=d=>add(d,-((d.getDay()+6)%7)),mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3)),lengthOf=r=>(mins(r.end)-mins(r.start)+1440)%1440,validDuration=r=>Number.isInteger(r.pause)&&r.pause>=0&&r.pause<lengthOf(r),hours=m=>Math.floor(m/60)+' Std.'+(m%60?' '+m%60+' Min.':''),esc=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-let selected=new Date(),dayMode=false,data=[],editing=null,serial=0
+const berlinDay=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})
+const todayDate=()=>new Date(berlinDay()+'T12:00')
+let agenda=false,selected=todayDate(),dayMode=false,data=[],editing=null,serial=0
 let me=null,register=false
 const clean=s=>s.normalize('NFKC').trim().replace(/\s+/g,' ')
 const keyFor=s=>clean(s).toLowerCase()
@@ -213,7 +249,7 @@ function showUser(user){
  $('gate').hidden=!!me
  $('app').hidden=!me
  if(!me){
-  serial++;data=[];editing=null
+  serial++;data=[];editing=null;$('arrival').close()
   $('report').close();$('preview').replaceChildren();$('employee').replaceChildren();$('summary').textContent='';$('modal').close();$('account').close();$('form').reset();$('person').textContent=$('who').textContent=''
   $('filter').value='';render();return
  }
@@ -221,7 +257,35 @@ function showUser(user){
  $('profile').title='Mein Konto · '+me.name
  const initials=me.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase()
  $('profile').innerHTML='<span>'+esc(innerWidth<=580?initials:me.name)+'</span>'
- selected=new Date();dayMode=false;render();focusDay(480)
+ selected=todayDate();dayMode=false;agenda=false;render();focusDay(480)
+ $('dateLine').textContent=fmt(selected,{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+ $('otherDay').hidden=true
+ $('no').setAttribute('aria-expanded','false')
+ $('arrival').showModal()
+}
+$('yes').onclick=()=>{
+ $('arrival').close()
+ const day=berlinDay()
+ const jobs=data.filter(r=>r.editable&&r.day===day&&(!r.kind||r.kind==='work'))
+ openForm(day,jobs.length===1?jobs[0]:null)
+}
+$('no').onclick=()=>{
+ $('otherDay').hidden=false
+ $('no').setAttribute('aria-expanded','true')
+ $('pastDate').max=berlinDay()
+ $('pastDate').value=iso(add(todayDate(),-1))
+}
+$('backdate').onclick=()=>{
+ if(!$('pastDate').reportValidity())return
+ $('arrival').close()
+ openForm($('pastDate').value)
+}
+$('skip').onclick=()=>$('arrival').close()
+$('manage').onclick=()=>{
+ $('arrival').close()
+ switchView(false,todayDate(),true)
+ $('filter').value=me.name
+ render()
 }
 $('profile').onclick=()=>$('account').showModal()
 $('back').onclick=()=>$('account').close()
@@ -283,21 +347,23 @@ const kinds={
  school:['Schule','Sch'],seminar:['Seminar','Sem']
 }
 const countsAsPaid=r=>!r.kind||r.kind==='work'||r.kind==='school'
-const allDay=r=>r.kind==='sick'||r.kind==='vacation'
+const absence=r=>r.kind==='sick'||r.kind==='vacation'
+const allDay=r=>absence(r)||r.kind==='seminar'
 const dayCredit=450
-const paidMinutes=r=>allDay(r)?dayCredit:countsAsPaid(r)?lengthOf(r):0
+const paidMinutes=r=>absence(r)?dayCredit:countsAsPaid(r)?lengthOf(r):0
 function paidTotal(records){
  const days=new Map()
  for(const r of records){
   const key=JSON.stringify([r.name,r.day])
   const day=days.get(key)||{fixed:false,minutes:0}
-  if(allDay(r))day.fixed=true
+  if(absence(r))day.fixed=true
   else day.minutes+=paidMinutes(r)
   days.set(key,day)
  }
  return [...days.values()].reduce((sum,d)=>sum+(d.fixed?dayCredit:d.minutes),0)
 }
 const orderByTime=(a,b)=>(allDay(a)?'':a.start).localeCompare(allDay(b)?'':b.start)
+const creditText=d=>d.records.every(r=>r.kind==='seminar')?'–':hm(d.paid)
 const pauseText=d=>d.records.every(allDay)?'–':hm(d.pause)
 const kindOf=r=>kinds[r.kind]||kinds.work
 const hm=n=>Math.floor(n/60)+':'+pad(n%60)
@@ -316,7 +382,8 @@ function monthly(){
  return {name,month,label:fmt(first,{month:'long',year:'numeric'}),days,total,breaks,worked}
 }
 function shiftRange(r){
- if(allDay(r))return 'Ganztägig'
+ if(r.kind==='seminar')return 'Vermerk'
+ if(absence(r))return 'Ganztägig'
  return r.start+'–'+r.end+(r.end<r.start?' (+1)':'')
 }
 function preview(){
@@ -325,7 +392,7 @@ function preview(){
  $('summary').textContent=m?hours(m.total)+' · '+m.worked+(m.worked===1?' bezahlter Tag':' bezahlte Tage'):'Bitte Monat auswählen'
  const rows=m?.days.filter(d=>d.records.length).map(d=>{
   const times=d.records.map(r=>'<span>'+esc(shiftRange(r))+'</span><small>'+kindOf(r)[0]+'</small>').join('')
-  return '<tr><td>'+d.date+'</td><td class="periods">'+times+'</td><td>'+pauseText(d)+'</td><td>'+hm(d.paid)+'</td></tr>'
+  return '<tr><td>'+d.date+'</td><td class="periods">'+times+'</td><td>'+pauseText(d)+'</td><td>'+creditText(d)+'</td></tr>'
  }).join('')
  $('preview').innerHTML=rows?'<table><thead><tr><th>Tag</th><th class="periods">Start – Ende</th><th>Pause</th><th>Bezahlt</th></tr></thead><tbody>'+rows+'</tbody></table>':''
  $('preview').scrollTop=0
@@ -367,7 +434,7 @@ $('download').onclick=()=>{
    text(r?shiftRange(r):'–',87,y+4.3)
    if(i===count-1){
     text(r?pauseText(d):'–',155,y+4.3,9,false,muted,'right')
-    text(r?hm(d.paid):'–',191,y+4.3,9,!!r,ink,'right')
+    text(r?creditText(d):'–',191,y+4.3,9,!!r,ink,'right')
    }
    y+=6.1
   }
@@ -387,6 +454,30 @@ $('download').onclick=()=>{
  doc.save('Arbeitszeit-'+m.month+'-'+m.name.replace(/[^\p{L}\p{N}._-]/gu,'_')+'.pdf')
 }
 
+function renderWeek(week,rows){
+ const container=$('list')
+ const fragment=document.createDocumentFragment()
+ for(let n=0;n<7;n++){
+  const d=add(week,n),day=iso(d),items=rows.filter(r=>r.day===day)
+  const line=document.createElement('section')
+  line.className='weekLine'+(day===berlinDay()?' current':'')
+  line.innerHTML='<button class="stamp" aria-label="Tagesansicht '+fmt(d)+'">'+fmt(d,{weekday:'long'}).slice(0,2)+'<b>'+d.getDate()+'</b></button><div class="records"></div><div class="subtotal">'+(items.some(r=>r.kind!=='seminar')?hm(paidTotal(items)):'–')+'</div><button class="plus" aria-label="Eintrag für '+fmt(d)+'">'+plus+'</button>'
+  line.querySelector('.stamp').onclick=()=>switchView(true,d)
+  line.querySelector('.plus').onclick=()=>openForm(day)
+  const records=line.querySelector('.records')
+  if(!items.length)records.textContent='Kein Eintrag'
+  for(const r of items){
+   const button=document.createElement('button')
+   button.innerHTML=esc(r.name)+' · '+kindOf(r)[0]+'<span>'+esc(shiftRange(r))+(r.note?' · '+esc(r.note):'')+'</span>'
+   button.onclick=()=>openForm(day,r)
+   records.append(button)
+  }
+  fragment.append(line)
+ }
+ const top=container.querySelector('.weekLine')?container.scrollTop:0
+ container.replaceChildren(fragment)
+ container.scrollTop=top
+}
 function render(){
  const previous=$('list').querySelector('.column')
  const scrollFraction=previous?.offsetHeight?$('list').scrollTop/previous.offsetHeight:0
@@ -394,13 +485,16 @@ function render(){
  const last=add(week,dayMode?0:6),same=last.getMonth()===week.getMonth(),filter=$('filter'),chosen=filter.value
  $('list').classList.toggle('daily',dayMode)
  $('list').setAttribute('aria-label',dayMode?'Tageskalender':'Wochenkalender')
- $('weekView').setAttribute('aria-pressed',String(!dayMode))
+ $('weekView').setAttribute('aria-pressed',String(!dayMode&&!agenda))
+ $('agendaView').setAttribute('aria-pressed',String(agenda))
+ $('list').classList.toggle('agenda',agenda)
+ if(agenda)$('list').setAttribute('aria-label','Wochenliste')
  $('dayView').setAttribute('aria-pressed',String(dayMode))
  $('prev').setAttribute('aria-label',dayMode?'Vorheriger Tag':'Vorherige Woche')
  $('next').setAttribute('aria-label',dayMode?'Nächster Tag':'Nächste Woche')
  document.querySelector('.stats').title='Bezahlte Stunden je Starttag einschließlich Krank und Urlaub'
  $('range').textContent=dayMode?fmt(selected,{day:'numeric',month:'long',year:'numeric'}):(same?week.getDate()+'.':fmt(week,{day:'numeric',month:'short'}))+' – '+fmt(last,{day:'numeric',month:same?'long':'short',year:'numeric'})
- const names=[...new Set(data.map(r=>r.name))].sort((a,b)=>a.localeCompare(b,'de'))
+ const names=[...new Set([...(me?[me.name]:[]),...data.map(r=>r.name)])].sort((a,b)=>a.localeCompare(b,'de'))
  filter.replaceChildren(new Option('Ganzes Team',''))
 
  for(const n of names){filter.add(new Option(n,n))}
@@ -408,6 +502,7 @@ function render(){
  const rows=data.filter(r=>(!filter.value||r.name===filter.value)&&r.day>=iso(week)&&r.day<=iso(last)).sort(orderByTime)
  $('count').innerHTML=icon('M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3')+rows.length+(rows.length===1?' Eintrag':' Einträge')
  $('hours').innerHTML=icon('M12 2a10 10 0 1 0 .01 0M12 6v6l4 2')+hours(paidTotal(rows))+' bezahlt'
+ if(agenda)return renderWeek(week,rows)
  const scroller=$('list')
  const grid=document.createElement('div')
  grid.className='grid'
@@ -415,7 +510,7 @@ function render(){
  const dates=Array.from({length:dayMode?1:7},(_,i)=>add(week,i))
  for(const d of dates){
   const btn=document.createElement('button')
-  btn.className='head'+(iso(d)===iso(new Date())?' current':'')
+  btn.className='head'+(iso(d)===berlinDay()?' current':'')
   btn.innerHTML=(dayMode?fmt(d,{weekday:'long'}):fmt(d,{weekday:'long'}).slice(0,2))+' <b>'+d.getDate()+'</b>'
   btn.title=dayMode?'Dienst am '+fmt(d)+' eintragen':fmt(d)+' in der Tagesansicht öffnen'
   btn.onclick=()=>dayMode?openForm(iso(d)):switchView(true,d)
@@ -434,7 +529,7 @@ function render(){
     btn.className='absence '+r.kind
     const [label,short]=kindOf(r)
     const initials=r.name.split(' ').map(part=>part[0]).slice(0,2).join('').toUpperCase()
-    btn.title=r.name+' · '+label+' · '+fmt(date)+' · ganztägig · 7 Std. 30 Min.'
+    btn.title=r.name+' · '+label+' · '+fmt(date)+(r.kind==='seminar'?' · Vermerk':' · ganztägig · 7 Std. 30 Min.')
     btn.setAttribute('aria-label',btn.title)
     btn.innerHTML='<span class="wide">'+label+' · '+esc(r.name)+'</span><span class="tiny"><b>'+label+'</b><i>'+short+'</i><br>'+esc(initials)+'</span>'
     btn.onclick=()=>openForm(r.day,r)
@@ -450,7 +545,7 @@ function render(){
  grid.append(axis)
  dates.forEach((d,i)=>{
   const day=iso(d),col=document.createElement('div')
-  col.className='column'+([0,6].includes(d.getDay())?' weekend':'')+(day===iso(new Date())?' current':'')
+  col.className='column'+([0,6].includes(d.getDay())?' weekend':'')+(day===berlinDay()?' current':'')
   for(let m=0;m<1440;m+=30){
    const slot=document.createElement('button')
    slot.className='slot'
@@ -510,20 +605,26 @@ function showTime(){
  if(col)col.insertAdjacentHTML('beforeend','<div class="now" style="top:'+(now.getHours()*60+now.getMinutes())/14.4+'%"></div>')
 }
 function focusDay(minute){
+ if(agenda)return
  const list=$('list')
  list.scrollTop=Math.max(0,(minute-30)*list.querySelector('.column').offsetHeight/1440)
 }
-function switchView(single,date=selected){
+function switchView(single,date=selected,asList=false){
+ const leavingList=agenda&&!asList
+ agenda=asList
  selected=date
  dayMode=single
  render()
+ if(leavingList)focusDay(480)
+ if(agenda)$('list').scrollTop=0
 }
+$('agendaView').onclick=()=>switchView(false,selected,true)
 $('weekView').onclick=()=>switchView(false)
 $('dayView').onclick=()=>switchView(true)
 $('filter').onchange=render
-$('prev').onclick=()=>switchView(dayMode,add(selected,dayMode?-1:-7))
-$('next').onclick=()=>switchView(dayMode,add(selected,dayMode?1:7))
-$('today').onclick=()=>{switchView(dayMode,new Date());focusDay(480)}
+$('prev').onclick=()=>switchView(dayMode,add(selected,dayMode?-1:-7),agenda)
+$('next').onclick=()=>switchView(dayMode,add(selected,dayMode?1:7),agenda)
+$('today').onclick=()=>{switchView(dayMode,todayDate(),agenda);focusDay(480)}
 $('newShift').onclick=()=>openForm(iso(selected))
 $('close').onclick=()=>$('modal').close()
 function openForm(day,r,m=480){
@@ -535,7 +636,9 @@ function openForm(day,r,m=480){
  $('save').hidden=locked
  for(const field of $('form').querySelectorAll('input,select'))field.disabled=locked
  $('person').textContent=r?.name||me.name
- $('kind').value=r?.kind||'work'
+ $('kind').value=r?.kind==='school'?'work':r?.kind||'work'
+ $('kind').dataset.previous=$('kind').value
+ $('kind').dataset.forced=''
  $('day').value=day
  $('start').value=r&&!allDay(r)?r.start:clock(m)
  $('end').value=r&&!allDay(r)?r.end:clock(m+480)
@@ -546,6 +649,18 @@ function openForm(day,r,m=480){
 }
 const read=()=>({kind:$('kind').value,name:editing?.name||me.name,day:$('day').value,start:$('start').value,end:$('end').value,pause:Number($('pause').value),note:$('note').value.trim()})
 function update(){
+ const type=$('kind')
+ const future=$('day').value>berlinDay()
+ const existingFuture=editing&&editing.day===$('day').value&&editing.kind!=='seminar'
+ for(const opt of type.options)opt.disabled=future&&opt.value!=='seminar'
+ if(future&&!existingFuture){
+  if(!type.dataset.forced)type.dataset.previous=type.value
+  type.value='seminar'
+  type.dataset.forced='yes'
+ }else if(type.dataset.forced){
+  type.value=type.dataset.previous
+  type.dataset.forced=''
+ }
  const r=read()
  const fixed=allDay(r)
  $('times').hidden=$('breakField').hidden=fixed
@@ -553,7 +668,10 @@ function update(){
  const sameDate=data.filter(x=>x.id!==editing?.id&&x.name===r.name&&x.day===r.day)
  let info=fixed?'Ganztägig · 7 Std. 30 Min. bezahlt':validDuration(r)?hours(lengthOf(r))+(countsAsPaid(r)?' bezahlt':' · zählt nicht zur bezahlten Zeit')+(r.end<r.start?' · Ende am Folgetag':''):'Bitte prüfe Beginn, Ende und Pause.'
  if(r.kind==='sick')info+=' · Das Team sieht „Krank“, aber keine Notiz.'
- if(sameDate.some(allDay)||(fixed&&sameDate.length))info+=' Für diesen Tag zählen insgesamt 7 Std. 30 Min.'
+ if(r.kind==='seminar')info='Seminar wird nur vermerkt. Es werden keine Stunden berechnet.'
+ else if(sameDate.some(absence)||(fixed&&sameDate.length))info+=' Für diesen Tag zählen insgesamt 7 Std. 30 Min.'
+ if(future)info='Für zukünftige Tage sind nur Seminarvermerke möglich.'
+ if(editing?.kind==='school'&&r.kind==='work')info+=' Beim Speichern wird der bisherige Schuleintrag zu Arbeitszeit.'
  $('duration').textContent=info
 }
 $('form').oninput=update
@@ -587,10 +705,11 @@ async function load(){
 async function save(remove){
  if(!me||editing?.editable===false)return
  let r={...read(),id:editing?.id||crypto.randomUUID(),rev:editing?.rev||0,remove}
+ if(!remove&&r.day>berlinDay()&&r.kind!=='seminar'){$('error').textContent='Für zukünftige Tage sind nur Seminare möglich.';return}
  if(allDay(r)){
   r.start=r.end=''
   r.pause=0
-  if(!remove&&data.some(x=>x.id!==r.id&&x.name===r.name&&x.day===r.day&&allDay(x))){
+  if(!remove&&absence(r)&&data.some(x=>x.id!==r.id&&x.name===r.name&&x.day===r.day&&absence(x))){
    $('error').textContent='Es gibt bereits einen Krank- oder Urlaubstag für dieses Datum. Bitte den vorhandenen Eintrag bearbeiten.'
    return
   }

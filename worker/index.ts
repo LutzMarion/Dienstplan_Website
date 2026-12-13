@@ -68,12 +68,18 @@ export default {
   })})
  }
  const {id,rev,remove,day,start,end,pause,note,kind='work'}=body
- if(!remove&&!['work','sick','vacation','school','seminar'].includes(kind))return json(false,400)
+ if(!remove&&!['work','sick','vacation','seminar'].includes(kind))return json(false,400)
  if(body.login!==user.login||typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id)||!Number.isInteger(rev))return json(false,400)
  const time=/^([01]\d|2[0-3]):[0-5]\d$/
  const mins=(s:string)=>Number(s.slice(0,2))*60+Number(s.slice(3))
- const allDay=kind==='sick'||kind==='vacation'
+ const allDay=kind==='sick'||kind==='vacation'||kind==='seminar'
  if(!remove&&(typeof day!=='string'||typeof note!=='string'||note.length>200||!/^\d{4}-\d\d-\d\d$/.test(day)))return json(false,400)
+ if(!remove){
+  const date=new Date(day+'T12:00:00Z')
+  if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==day)return json(false,400)
+  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})
+  if(day>today&&kind!=='seminar')return fail('Für zukünftige Tage sind nur Seminare möglich.')
+ }
  if(!remove&&!allDay&&(typeof start!=='string'||typeof end!=='string'||!time.test(start)||!time.test(end)||!Number.isInteger(pause)||pause<0||pause>=(mins(end)-mins(start)+1440)%1440))return json(false,400)
  const data=JSON.stringify({name:user.name,kind,day,note,...(allDay?{start:'',end:'',pause:0}:{start,end,pause})})
  const result=await (remove?db.prepare('DELETE FROM shifts WHERE id=? AND rev=? AND owner=?').bind(id,rev,user.user_id):
