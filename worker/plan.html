@@ -145,7 +145,7 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 @media(max-width:360px){.toolbar .switch button{font-size:12px;padding:0 2px}}
 </style>
 <dialog id="arrival" aria-labelledby="question">
-<div id="dateLine"></div>
+<div id="dateLine"></div><small style="display:block;margin-top:5px;color:#516269">Arbeitstag von 06:00 bis 06:00 Uhr am Folgetag</small>
 <h2 id="question">Hast du heute gearbeitet?</h2>
 <div id="answers"><button id="yes" class="primary">Ja</button><button id="no" aria-expanded="false" aria-controls="otherDay">Nein</button></div>
 <div id="otherDay" hidden>
@@ -200,7 +200,7 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 <label>Monat<input id="month" type="month" required></label>
 <div id="summary"></div>
 <div id="preview"></div>
-<p>Krank und Urlaub zählen mit 7:30 Std. pro Tag. Pausen sind bezahlt. Seminare sind reine Vermerke. Nachtdienste (+1) zählen zum Starttag. Beide Seiten können den Nachweis unterschreiben.</p>
+<p>Krank und Urlaub zählen mit 7:30 Std. pro Tag. Pausen sind bezahlt. Seminare sind reine Vermerke. Arbeitstag ab 06:00 Uhr. (+1) steht für den Folgetag. Beide Seiten können den Nachweis unterschreiben.</p>
 <button class="primary" id="download">PDF herunterladen</button>
 </dialog>
 <dialog id="modal"><form id="form"><div><h2 id="title"></h2><button class="square push" type="button" id="close" aria-label="Schließen">✕</button></div>
@@ -211,7 +211,7 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 <option value="vacation">Urlaub</option>
 <option value="seminar">Seminar</option>
 </select></label>
-<label>Datum<input type="date" id="day" required></label>
+<label>Arbeitstag<input type="date" id="day" required></label>
 <div id="times"><label>Beginn<input type="time" id="start" required></label><label>Ende<input type="time" id="end" required></label></div>
 <label id="breakField">Pause in Minuten<input type="number" id="pause" min="0" max="1439" required></label>
 <label>Notiz (optional)<input id="note" maxlength="200" placeholder="z. B. Einsatzort"></label>
@@ -224,7 +224,22 @@ $('next').innerHTML=icon('M9 6l6 6-6 6')
 $('filter').before()
 $('filter').insertAdjacentHTML('beforebegin',icon('M15 20v-2a6 5 0 0 0-12 0v2M9 3a4 4 0 1 0 .01 0M16 4q6 3 0 7m2 3q4 1 3 6'))
 const local=location.protocol==='file:',fmt=(d,options)=>d.toLocaleDateString('de-DE',options),iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),add=(d,i)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+i,12),monday=d=>add(d,-((d.getDay()+6)%7)),mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3)),lengthOf=r=>(mins(r.end)-mins(r.start)+1440)%1440,validDuration=r=>Number.isInteger(r.pause)&&r.pause>=0&&r.pause<lengthOf(r),hours=m=>Math.floor(m/60)+' Std.'+(m%60?' '+m%60+' Min.':''),esc=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const berlinDay=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})
+const berlinClock=new Intl.DateTimeFormat('sv-SE',{
+ timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',
+ hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+})
+const cutoff=6*60
+function workClock(now=new Date()){
+ const parts=Object.fromEntries(berlinClock.formatToParts(now).map(p=>[p.type,p.value]))
+ const minute=Number(parts.hour)*60+Number(parts.minute)
+ // Subtract a calendar day before 06:00, even on daylight-saving transition days.
+ const stamp=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day)-(minute<cutoff?1:0))
+ return {day:new Date(stamp).toISOString().slice(0,10),minute}
+}
+const berlinDay=()=>workClock().day
+const offsetOf=minute=>(minute-cutoff+1440)%1440
+const orderMinute=r=>allDay(r)?-1:offsetOf(mins(r.start))
+let displayedDay=berlinDay()
 const todayDate=()=>new Date(berlinDay()+'T12:00')
 let agenda=false,selected=todayDate(),dayMode=false,data=[],editing=null,serial=0
 let me=null,register=false
@@ -257,7 +272,7 @@ function showUser(user){
  $('profile').title='Mein Konto · '+me.name
  const initials=me.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase()
  $('profile').innerHTML='<span>'+esc(innerWidth<=580?initials:me.name)+'</span>'
- selected=todayDate();dayMode=false;agenda=false;render();focusDay(480)
+ displayedDay=berlinDay();selected=todayDate();dayMode=false;agenda=false;render();focusDay(480)
  $('dateLine').textContent=fmt(selected,{weekday:'long',day:'numeric',month:'long',year:'numeric'})
  $('otherDay').hidden=true
  $('no').setAttribute('aria-expanded','false')
@@ -267,7 +282,7 @@ $('yes').onclick=()=>{
  $('arrival').close()
  const day=berlinDay()
  const jobs=data.filter(r=>r.editable&&r.day===day&&(!r.kind||r.kind==='work'))
- openForm(day,jobs.length===1?jobs[0]:null)
+ openForm(day,jobs.length===1?jobs[0]:null,17*60+45,true)
 }
 $('no').onclick=()=>{
  $('otherDay').hidden=false
@@ -362,7 +377,7 @@ function paidTotal(records){
  }
  return [...days.values()].reduce((sum,d)=>sum+(d.fixed?dayCredit:d.minutes),0)
 }
-const orderByTime=(a,b)=>(allDay(a)?'':a.start).localeCompare(allDay(b)?'':b.start)
+const orderByTime=(a,b)=>orderMinute(a)-orderMinute(b)
 const creditText=d=>d.records.every(r=>r.kind==='seminar')?'–':hm(d.paid)
 const pauseText=d=>d.records.every(allDay)?'–':hm(d.pause)
 const kindOf=r=>kinds[r.kind]||kinds.work
@@ -384,7 +399,7 @@ function monthly(){
 function shiftRange(r){
  if(r.kind==='seminar')return 'Vermerk'
  if(absence(r))return 'Ganztägig'
- return r.start+'–'+r.end+(r.end<r.start?' (+1)':'')
+ return r.start+'–'+r.end+(mins(r.start)<cutoff||r.end<r.start?' (+1)':'')
 }
 function preview(){
  const m=monthly()
@@ -443,7 +458,7 @@ $('download').onclick=()=>{
  text('Gesamt  ·  '+m.worked+(m.worked===1?' bezahlter Tag':' bezahlte Tage'),18,y+7,10,true)
  text(hm(m.breaks),155,y+7,10,true,ink,'right')
  text(hm(m.total),191,y+7,11,true,teal,'right')
- text('Krank und Urlaub: 7:30 Std. pro Tag. Pausen sind bezahlt. Nachtdienste (+1) zählen zum Starttag.',15,y+15,8.5,false,muted)
+ text('Krank und Urlaub: 7:30 Std. pro Tag. Pausen sind bezahlt. Arbeitstag ab 06:00 Uhr. (+1) steht für den Folgetag.',15,y+15,8.5,false,muted)
  text('Der Arbeitgeber bestätigt die aufgeführten Arbeitszeiten mit seiner Unterschrift.',15,259,9,true)
  for(const [name,x,width] of [['Ort und Datum',15,41],['Unterschrift Mitarbeiter',63,59],['Unterschrift Arbeitgeber',129,66]]){
   const field=new window.jspdf.AcroFormTextField()
@@ -492,7 +507,7 @@ function render(){
  $('dayView').setAttribute('aria-pressed',String(dayMode))
  $('prev').setAttribute('aria-label',dayMode?'Vorheriger Tag':'Vorherige Woche')
  $('next').setAttribute('aria-label',dayMode?'Nächster Tag':'Nächste Woche')
- document.querySelector('.stats').title='Bezahlte Stunden je Starttag einschließlich Krank und Urlaub'
+ document.querySelector('.stats').title='Bezahlte Stunden je Arbeitstag ab 06:00 Uhr'
  $('range').textContent=dayMode?fmt(selected,{day:'numeric',month:'long',year:'numeric'}):(same?week.getDate()+'.':fmt(week,{day:'numeric',month:'short'}))+' – '+fmt(last,{day:'numeric',month:same?'long':'short',year:'numeric'})
  const names=[...new Set([...(me?[me.name]:[]),...data.map(r=>r.name)])].sort((a,b)=>a.localeCompare(b,'de'))
  filter.replaceChildren(new Option('Ganzes Team',''))
@@ -541,25 +556,33 @@ function render(){
  }else grid.style.gridTemplateRows='var(--head) calc(24 * var(--hour))'
  const axis=document.createElement('div')
  axis.className='axis'
- for(let i=1;i<24;i++)axis.insertAdjacentHTML('beforeend','<span style="top:'+i/24*100+'%">'+pad(i)+'</span>')
+ for(let i=0;i<=24;i++){
+  const label=document.createElement('span')
+  label.textContent=pad((i+cutoff/60)%24)
+  label.style.top=i/24*100+'%'
+  if(i===0)label.style.transform='translateY(0)'
+  if(i===24)label.style.transform='translateY(-100%)'
+  axis.append(label)
+ }
  grid.append(axis)
  dates.forEach((d,i)=>{
   const day=iso(d),col=document.createElement('div')
   col.className='column'+([0,6].includes(d.getDay())?' weekend':'')+(day===berlinDay()?' current':'')
-  for(let m=0;m<1440;m+=30){
+  for(let i=0;i<1440;i+=30){
+   const m=(i+cutoff)%1440
    const slot=document.createElement('button')
    slot.className='slot'
    slot.dataset.time=clock(m)
-   slot.setAttribute('aria-label','Dienst am '+fmt(d)+' um '+clock(m)+' eintragen')
+   slot.setAttribute('aria-label','Dienst am '+fmt(m<cutoff?add(d,1):d)+' um '+clock(m)+' eintragen')
    slot.onclick=()=>openForm(day,null,m)
    col.append(slot)
   }
   const segments=[]
   for(const r of data){
    if(allDay(r)||(filter.value&&r.name!==filter.value))continue
-   const a=mins(r.start),b=mins(r.end)
-   if(r.day===day)segments.push({r,a,b:b<a?1440:b})
-   else if(r.day===iso(add(d,-1))&&b<a&&b>0)segments.push({r,a:0,b})
+   const a=orderMinute(r),end=a+lengthOf(r)
+   if(r.day===day)segments.push({r,a,b:Math.min(end,1440)})
+   else if(r.day===iso(add(d,-1))&&end>1440)segments.push({r,a:0,b:end-1440})
   }
   layout(segments,col,d)
   grid.append(col)
@@ -580,7 +603,7 @@ function layout(items,col,d){
    const [tint,stripe]=colors[[...r.name].reduce((h,c)=>(h*31+c.codePointAt(0))>>>0,0)%colors.length]
    btn.className='event'
    btn.style.cssText='--tint:'+tint+';--stripe:'+stripe+';top:calc('+Math.min(1422,a)/14.4+'% + 1px);height:calc('+Math.max(b-a,18)/14.4+'% - 2px);left:calc('+lane*width+'% + 2px);width:calc('+width+'% - 4px)'
-   const time=r.start+' – '+r.end+(r.end<r.start?' (+1)':'')
+   const time=shiftRange(r)
    btn.title=[r.name,kindOf(r)[0],time,hours(paidMinutes(r))+' bezahlt',r.note].filter(Boolean).join(' · ')
    btn.setAttribute('aria-label',btn.title)
    const initials=r.name.split(' ').map(part=>part[0]).slice(0,2).join('').toUpperCase()
@@ -600,14 +623,14 @@ function layout(items,col,d){
  if(group.length)paint()
 }
 function showTime(){
- const now=new Date(),col=document.querySelector('.column.current')
+ const col=document.querySelector('.column.current')
  document.querySelector('.now')?.remove()
- if(col)col.insertAdjacentHTML('beforeend','<div class="now" style="top:'+(now.getHours()*60+now.getMinutes())/14.4+'%"></div>')
+ if(col)col.insertAdjacentHTML('beforeend','<div class="now" style="top:'+offsetOf(workClock().minute)/14.4+'%"></div>')
 }
 function focusDay(minute){
  if(agenda)return
  const list=$('list')
- list.scrollTop=Math.max(0,(minute-30)*list.querySelector('.column').offsetHeight/1440)
+ list.scrollTop=Math.max(0,(offsetOf(minute)-30)*list.querySelector('.column').offsetHeight/1440)
 }
 function switchView(single,date=selected,asList=false){
  const leavingList=agenda&&!asList
@@ -627,7 +650,7 @@ $('next').onclick=()=>switchView(dayMode,add(selected,dayMode?1:7),agenda)
 $('today').onclick=()=>{switchView(dayMode,todayDate(),agenda);focusDay(480)}
 $('newShift').onclick=()=>openForm(iso(selected))
 $('close').onclick=()=>$('modal').close()
-function openForm(day,r,m=480){
+function openForm(day,r,m=480,quick=false){
  editing=r
  $('error').textContent=''
  const locked=r?.editable===false
@@ -641,8 +664,8 @@ function openForm(day,r,m=480){
  $('kind').dataset.forced=''
  $('day').value=day
  $('start').value=r&&!allDay(r)?r.start:clock(m)
- $('end').value=r&&!allDay(r)?r.end:clock(m+480)
- $('pause').value=r&&!allDay(r)?r.pause:0
+ $('end').value=r&&!allDay(r)?r.end:quick?'23:15':clock(m+480)
+ $('pause').value=r&&!allDay(r)?r.pause:quick?30:0
  $('note').value=r?.note||''
  update()
  $('modal').showModal()
@@ -667,6 +690,7 @@ function update(){
  for(const field of ['start','end','pause'])$(field).disabled=fixed||editing?.editable===false
  const sameDate=data.filter(x=>x.id!==editing?.id&&x.name===r.name&&x.day===r.day)
  let info=fixed?'Ganztägig · 7 Std. 30 Min. bezahlt':validDuration(r)?hours(lengthOf(r))+(countsAsPaid(r)?' bezahlt':' · zählt nicht zur bezahlten Zeit')+(r.end<r.start?' · Ende am Folgetag':''):'Bitte prüfe Beginn, Ende und Pause.'
+ if(!fixed&&mins(r.start)<cutoff)info+=' · Beginn am '+fmt(add(new Date(r.day+'T12:00'),1))
  if(r.kind==='sick')info+=' · Das Team sieht „Krank“, aber keine Notiz.'
  if(r.kind==='seminar')info='Seminar wird nur vermerkt. Es werden keine Stunden berechnet.'
  else if(sameDate.some(absence)||(fixed&&sameDate.length))info+=' Für diesen Tag zählen insgesamt 7 Std. 30 Min.'
@@ -740,7 +764,25 @@ async function save(remove){
 $('form').onsubmit=e=>{e.preventDefault();save(false)}
 $('del').onclick=()=>save(true)
 $('modal').oncancel=e=>{if($('save').disabled)e.preventDefault()}
-setInterval(showTime,60000);if(!local)load();setInterval(()=>{if(me&&!document.hidden)load()},15000);window.onfocus=()=>{if(me)load()}
+function refreshDay(){
+ const day=berlinDay()
+ if(me&&day!==displayedDay){
+  if(iso(selected)===displayedDay)selected=todayDate()
+  displayedDay=day
+  if($('arrival').open){
+   $('dateLine').textContent=fmt(todayDate(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+   $('pastDate').max=day
+  }
+  if($('modal').open)update()
+  render()
+ }
+ showTime()
+}
+function refresh(){refreshDay();if(me&&!document.hidden)load()}
+if(!local)load()
+setInterval(refresh,15000)
+document.addEventListener('visibilitychange',refresh)
+window.onfocus=refresh
 </script><script>
 /** @license
  *

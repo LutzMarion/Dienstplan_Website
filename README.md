@@ -2,7 +2,9 @@
 
 Schichtzeit ist ein gemeinsamer Wochenkalender für Dienstzeiten. Mitglieder legen mit einem Teamcode ein eigenes Konto an. Der gespeicherte Name wird bei jedem Dienst automatisch übernommen. Im gemeinsamen Kalender können Mitglieder neue eigene Dienste ändern und löschen. Ältere Online-Einträge ohne Kontozuordnung bleiben lesbar.
 
-Nach der Anmeldung öffnet **Ja** die Zeiterfassung für heute. Bei genau einem vorhandenen Arbeitszeiteintrag für heute öffnet sich dieser zum Bearbeiten. Über **Nein** kannst du ein früheres Datum wählen. **Meine Einträge bearbeiten** öffnet die persönliche Wochenliste.
+Ein Arbeitstag reicht von 06:00 Uhr bis 06:00 Uhr am Folgetag (Europe/Berlin). Vor 06:00 Uhr gilt der Vortag als heute. Das gespeicherte Datum bezeichnet den Arbeitstag. Uhrzeiten vor 06:00 Uhr liegen am folgenden Kalendertag.
+
+Nach der Anmeldung öffnet **Ja** die Zeiterfassung für heute. Bei neuen Einträgen sind 17:45 bis 23:15 Uhr und 30 Minuten bezahlte Pause voreingestellt. Alle drei Felder bleiben änderbar. Bei genau einem vorhandenen Arbeitszeiteintrag für heute öffnet sich dieser zum Bearbeiten. Über **Nein** kannst du ein früheres Datum wählen. **Meine Einträge bearbeiten** öffnet die persönliche Wochenliste.
 
 Mit **Woche**, **Tag** und **Liste** wechselst du zwischen sieben Spalten, einem einzelnen Tag und der Wochenliste mit Tages- und Wochensummen. Tippe auf die Überschrift eines Wochentags, um ihn einzeln zu öffnen.
 

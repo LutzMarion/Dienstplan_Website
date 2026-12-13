@@ -1,6 +1,18 @@
 import html from './plan.html?raw'
 import { pbkdf2Sync, timingSafeEqual } from 'node:crypto'
 import { Buffer } from 'node:buffer'
+const berlinClock=new Intl.DateTimeFormat('sv-SE',{
+ timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',
+ hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+})
+const cutoff=6*60
+function workClock(now=new Date()){
+ const parts=Object.fromEntries(berlinClock.formatToParts(now).map(p=>[p.type,p.value]))
+ const minute=Number(parts.hour)*60+Number(parts.minute)
+ // Subtract a calendar day before 06:00, even on daylight-saving transition days.
+ const stamp=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day)-(minute<cutoff?1:0))
+ return {day:new Date(stamp).toISOString().slice(0,10),minute}
+}
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}
 const json=(v:unknown,status=200,cookie='')=>Response.json(v,{status,headers:cookie?{...headers,'Set-Cookie':cookie}:headers})
 const fail=(error:string,status=400)=>json({error},status)
@@ -77,7 +89,7 @@ export default {
  if(!remove){
   const date=new Date(day+'T12:00:00Z')
   if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==day)return json(false,400)
-  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})
+  const today=workClock().day
   if(day>today&&kind!=='seminar')return fail('Für zukünftige Tage sind nur Seminare möglich.')
  }
  if(!remove&&!allDay&&(typeof start!=='string'||typeof end!=='string'||!time.test(start)||!time.test(end)||!Number.isInteger(pause)||pause<0||pause>=(mins(end)-mins(start)+1440)%1440))return json(false,400)
