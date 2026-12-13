@@ -4,7 +4,7 @@ Schichtzeit ist ein gemeinsamer Wochenkalender für Dienstzeiten. Mitglieder leg
 
 Mit **Woche** und **Tag** wechselst du zwischen sieben Spalten und einem einzelnen Tag. Tippe auf die Überschrift eines Wochentags, um ihn einzeln zu öffnen.
 
-Über **Monatsnachweis** lässt sich pro Person ein PDF mit Tageszeiten, Pausen, Monatssumme und getrennten Unterschriftsfeldern für Mitarbeiter und Arbeitgeber herunterladen. Normale Arbeitszeit und Schule zählen einschließlich der Pausen zur bezahlten Summe. Urlaub, Krank und Seminar erscheinen mit ihren Uhrzeiten und null bezahlten Stunden. Bestehende Einträge ohne Typ gelten als normale Arbeitszeit. Das gesamte Team sieht den Typ Krank. Die Online-Version liefert Notizen zu Krankheitseinträgen nur an das zugehörige Konto aus. Nachtdienste zählen vollständig zum Starttag. Überlappende Dienste werden einzeln gezählt.
+Über **Monatsnachweis** lässt sich pro Person ein PDF mit Tageszeiten, Pausen, Monatssumme und getrennten Unterschriftsfeldern für Mitarbeiter und Arbeitgeber herunterladen. Normale Arbeitszeit und Schule zählen einschließlich der Pausen zur bezahlten Summe. Krank und Urlaub sind ganztägige Einträge ohne Uhrzeiten und Pausen. Sie zählen je Person und Datum mit insgesamt 7 Stunden und 30 Minuten, auch wenn am gleichen Starttag andere Einträge vorhanden sind. Das gilt auch für bestehende Krank- und Urlaubseinträge. Seminare werden mit ihren Uhrzeiten und null bezahlten Stunden angezeigt. Bestehende Einträge ohne Typ gelten als normale Arbeitszeit. Das gesamte Team sieht den Typ Krank. Die Online-Version liefert Notizen zu Krankheitseinträgen nur an das zugehörige Konto aus. Nachtdienste zählen vollständig zum Starttag. Überlappende Dienste werden einzeln gezählt.
 
 ## Lokal starten
 

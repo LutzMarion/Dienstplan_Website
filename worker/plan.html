@@ -12,7 +12,22 @@ main{height:calc(100dvh - 67px);display:flex;flex-direction:column;min-height:44
 .stats{margin-left:auto;color:#43595d;gap:14px;font-size:14px}
 .stats span+span{padding-left:14px}.filter{margin-left:10px}
 #list{--axis:58px;--hour:76px;--head:58px;overflow:auto;position:relative;flex:1;background:white;border:1px solid #dce2e5;border-radius:15px;isolation:isolate;overscroll-behavior:contain}
-.grid{display:grid;grid-template-columns:var(--axis) repeat(7,minmax(0,1fr));width:100%;grid-template-rows:var(--head) calc(24 * var(--hour))}
+.grid{display:grid;grid-template-columns:var(--axis) repeat(7,minmax(0,1fr));width:100%;grid-template-rows:var(--head) auto calc(24 * var(--hour))}
+.absenceRow{grid-column:1/-1;display:grid;grid-template-columns:subgrid;position:sticky;top:var(--head);z-index:3;max-height:min(144px,20dvh);overflow-y:auto;background:white;border-bottom:1px solid #dce1e4}
+.absenceCell{min-width:0;padding:4px 3px;border-left:1px solid #e0e5e8;container-type:inline-size}
+.absenceLabel{align-self:center;text-align:center;color:#647178;font-size:12px}
+.absence{background:#eee0f4;color:#442950;border:0;border-left:5px solid #a551bd;border-radius:6px;min-height:32px;text-align:left;padding:5px 7px;display:block;width:100%;font-size:13px;overflow:hidden}
+.absence.sick{background:#ffead9;color:#62340d;border-color:#e98538}
+.absence+.absence{margin-top:4px}
+.absence span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.absence .tiny,.absence .tiny i{display:none}.absence .tiny b{letter-spacing:-.4px;font-weight:600}
+@container(max-width:92px){
+ .absence{padding:3px 0;border-left-width:3px;font-size:12px;text-align:center}
+ .absence .wide{display:none}.absence .tiny{display:block}
+}
+@container(max-width:44px){.absence .tiny b{display:none}.absence .tiny i{display:inline;font-style:normal}}
+@media(max-width:900px){.absenceLabel{font-size:0}.absenceLabel:after{content:'Tag';font-size:12px}.absenceCell{padding-inline:1px}}
+#duration{color:#14574f;line-height:1.45}
 .head,.axisTitle{position:sticky;top:0;z-index:3;background:white;border:0;border-bottom:1px solid #d8dfe2;border-radius:0;gap:8px;color:#58656c}
 .head,.column{border-left:1px solid #e0e5e8}
 .head b{font-size:19px;color:#243338;line-height:34px;width:34px;border-radius:50%}
@@ -150,7 +165,7 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 <label>Monat<input id="month" type="month" required></label>
 <div id="summary"></div>
 <div id="preview"></div>
-<p>Nur Arbeitszeit und Schule zählen zur bezahlten Summe, einschließlich der Pausen. Nachtdienste (+1) zählen zum Starttag. Beide Seiten können den Nachweis unterschreiben.</p>
+<p>Krank und Urlaub zählen mit 7:30 Std. pro Tag. Arbeitszeit und Schule zählen inklusive Pausen. Nachtdienste (+1) zählen zum Starttag. Beide Seiten können den Nachweis unterschreiben.</p>
 <button class="primary" id="download">PDF herunterladen</button>
 </dialog>
 <dialog id="modal"><form id="form"><div><h2 id="title"></h2><button class="square push" type="button" id="close" aria-label="Schließen">✕</button></div>
@@ -163,8 +178,8 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 <option value="seminar">Seminar</option>
 </select></label>
 <label>Datum<input type="date" id="day" required></label>
-<div><label>Beginn<input type="time" id="start" required></label><label>Ende<input type="time" id="end" required></label></div>
-<label>Pause in Minuten<input type="number" id="pause" min="0" max="1439" required></label>
+<div id="times"><label>Beginn<input type="time" id="start" required></label><label>Ende<input type="time" id="end" required></label></div>
+<label id="breakField">Pause in Minuten<input type="number" id="pause" min="0" max="1439" required></label>
 <label>Notiz (optional)<input id="note" maxlength="200" placeholder="z. B. Einsatzort"></label>
 <p id="duration"></p><p id="error" role="alert"></p><div><button type="button" id="del">Löschen</button><button id="save" class="primary push">Speichern</button></div></form></dialog>
 <script>
@@ -268,24 +283,40 @@ const kinds={
  school:['Schule','Sch'],seminar:['Seminar','Sem']
 }
 const countsAsPaid=r=>!r.kind||r.kind==='work'||r.kind==='school'
-const paidMinutes=r=>countsAsPaid(r)?lengthOf(r):0
+const allDay=r=>r.kind==='sick'||r.kind==='vacation'
+const dayCredit=450
+const paidMinutes=r=>allDay(r)?dayCredit:countsAsPaid(r)?lengthOf(r):0
+function paidTotal(records){
+ const days=new Map()
+ for(const r of records){
+  const key=JSON.stringify([r.name,r.day])
+  const day=days.get(key)||{fixed:false,minutes:0}
+  if(allDay(r))day.fixed=true
+  else day.minutes+=paidMinutes(r)
+  days.set(key,day)
+ }
+ return [...days.values()].reduce((sum,d)=>sum+(d.fixed?dayCredit:d.minutes),0)
+}
+const orderByTime=(a,b)=>(allDay(a)?'':a.start).localeCompare(allDay(b)?'':b.start)
+const pauseText=d=>d.records.every(allDay)?'–':hm(d.pause)
 const kindOf=r=>kinds[r.kind]||kinds.work
 const hm=n=>Math.floor(n/60)+':'+pad(n%60)
 function monthly(){
  const name=$('employee').value,month=$('month').value
  const first=new Date(month+'-01T12:00')
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||isNaN(+first))return null
- const days=[],selected=data.filter(r=>r.name===name&&r.day.startsWith(month+'-')).sort((a,b)=>a.start.localeCompare(b.start))
+ const days=[],selected=data.filter(r=>r.name===name&&r.day.startsWith(month+'-')).sort(orderByTime)
  let total=0,breaks=0,worked=0
  for(let d=first;iso(d).startsWith(month+'-');d=add(d,1)){
   const records=selected.filter(r=>r.day===iso(d))
-  const paid=records.reduce((n,r)=>n+paidMinutes(r),0),pause=records.reduce((n,r)=>n+r.pause,0)
+  const paid=paidTotal(records),pause=records.reduce((n,r)=>n+(allDay(r)?0:r.pause),0)
   total+=paid;breaks+=pause;if(paid)worked++
   days.push({date:fmt(d,{weekday:'long'}).slice(0,2)+'  '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.',weekend:[0,6].includes(d.getDay()),paid,pause,records})
  }
  return {name,month,label:fmt(first,{month:'long',year:'numeric'}),days,total,breaks,worked}
 }
 function shiftRange(r){
+ if(allDay(r))return 'Ganztägig'
  return r.start+'–'+r.end+(r.end<r.start?' (+1)':'')
 }
 function preview(){
@@ -294,7 +325,7 @@ function preview(){
  $('summary').textContent=m?hours(m.total)+' · '+m.worked+(m.worked===1?' bezahlter Tag':' bezahlte Tage'):'Bitte Monat auswählen'
  const rows=m?.days.filter(d=>d.records.length).map(d=>{
   const times=d.records.map(r=>'<span>'+esc(shiftRange(r))+'</span><small>'+kindOf(r)[0]+'</small>').join('')
-  return '<tr><td>'+d.date+'</td><td class="periods">'+times+'</td><td>'+hm(d.pause)+'</td><td>'+hm(d.paid)+'</td></tr>'
+  return '<tr><td>'+d.date+'</td><td class="periods">'+times+'</td><td>'+pauseText(d)+'</td><td>'+hm(d.paid)+'</td></tr>'
  }).join('')
  $('preview').innerHTML=rows?'<table><thead><tr><th>Tag</th><th class="periods">Start – Ende</th><th>Pause</th><th>Bezahlt</th></tr></thead><tbody>'+rows+'</tbody></table>':''
  $('preview').scrollTop=0
@@ -335,7 +366,7 @@ $('download').onclick=()=>{
    text(r?kindOf(r)[0]:'–',45,y+4.3)
    text(r?shiftRange(r):'–',87,y+4.3)
    if(i===count-1){
-    text(r?hm(d.pause):'–',155,y+4.3,9,false,muted,'right')
+    text(r?pauseText(d):'–',155,y+4.3,9,false,muted,'right')
     text(r?hm(d.paid):'–',191,y+4.3,9,!!r,ink,'right')
    }
    y+=6.1
@@ -345,7 +376,7 @@ $('download').onclick=()=>{
  text('Gesamt  ·  '+m.worked+(m.worked===1?' bezahlter Tag':' bezahlte Tage'),18,y+7,10,true)
  text(hm(m.breaks),155,y+7,10,true,ink,'right')
  text(hm(m.total),191,y+7,11,true,teal,'right')
- text('Bezahlt werden Arbeitszeit und Schule inklusive Pausen. Nachtdienste (+1) zählen zum Starttag.',15,y+15,8.5,false,muted)
+ text('Krank und Urlaub: 7:30 Std. pro Tag. Pausen sind bezahlt. Nachtdienste (+1) zählen zum Starttag.',15,y+15,8.5,false,muted)
  text('Der Arbeitgeber bestätigt die aufgeführten Arbeitszeiten mit seiner Unterschrift.',15,259,9,true)
  for(const [name,x,width] of [['Ort und Datum',15,41],['Unterschrift Mitarbeiter',63,59],['Unterschrift Arbeitgeber',129,66]]){
   const field=new window.jspdf.AcroFormTextField()
@@ -367,16 +398,16 @@ function render(){
  $('dayView').setAttribute('aria-pressed',String(dayMode))
  $('prev').setAttribute('aria-label',dayMode?'Vorheriger Tag':'Vorherige Woche')
  $('next').setAttribute('aria-label',dayMode?'Nächster Tag':'Nächste Woche')
- document.querySelector('.stats').title='Bezahlte Stunden aus Arbeitszeit und Schule nach Starttag'
+ document.querySelector('.stats').title='Bezahlte Stunden je Starttag einschließlich Krank und Urlaub'
  $('range').textContent=dayMode?fmt(selected,{day:'numeric',month:'long',year:'numeric'}):(same?week.getDate()+'.':fmt(week,{day:'numeric',month:'short'}))+' – '+fmt(last,{day:'numeric',month:same?'long':'short',year:'numeric'})
  const names=[...new Set(data.map(r=>r.name))].sort((a,b)=>a.localeCompare(b,'de'))
  filter.replaceChildren(new Option('Ganzes Team',''))
 
  for(const n of names){filter.add(new Option(n,n))}
  if(names.includes(chosen))filter.value=chosen
- const rows=data.filter(r=>(!filter.value||r.name===filter.value)&&r.day>=iso(week)&&r.day<=iso(last)).sort((a,b)=>a.start.localeCompare(b.start))
+ const rows=data.filter(r=>(!filter.value||r.name===filter.value)&&r.day>=iso(week)&&r.day<=iso(last)).sort(orderByTime)
  $('count').innerHTML=icon('M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3')+rows.length+(rows.length===1?' Eintrag':' Einträge')
- $('hours').innerHTML=icon('M12 2a10 10 0 1 0 .01 0M12 6v6l4 2')+hours(rows.reduce((a,r)=>a+paidMinutes(r),0))+' bezahlt'
+ $('hours').innerHTML=icon('M12 2a10 10 0 1 0 .01 0M12 6v6l4 2')+hours(paidTotal(rows))+' bezahlt'
  const scroller=$('list')
  const grid=document.createElement('div')
  grid.className='grid'
@@ -390,6 +421,29 @@ function render(){
   btn.onclick=()=>dayMode?openForm(iso(d)):switchView(true,d)
   grid.append(btn)
  }
+ const absences=rows.filter(allDay)
+ if(absences.length){
+  const strip=document.createElement('div')
+  strip.className='absenceRow'
+  strip.innerHTML='<div class="absenceLabel">Ganztag</div>'
+  for(const date of dates){
+   const cell=document.createElement('div')
+   cell.className='absenceCell'
+   for(const r of absences.filter(r=>r.day===iso(date))){
+    const btn=document.createElement('button')
+    btn.className='absence '+r.kind
+    const [label,short]=kindOf(r)
+    const initials=r.name.split(' ').map(part=>part[0]).slice(0,2).join('').toUpperCase()
+    btn.title=r.name+' · '+label+' · '+fmt(date)+' · ganztägig · 7 Std. 30 Min.'
+    btn.setAttribute('aria-label',btn.title)
+    btn.innerHTML='<span class="wide">'+label+' · '+esc(r.name)+'</span><span class="tiny"><b>'+label+'</b><i>'+short+'</i><br>'+esc(initials)+'</span>'
+    btn.onclick=()=>openForm(r.day,r)
+    cell.append(btn)
+   }
+   strip.append(cell)
+  }
+  grid.append(strip)
+ }else grid.style.gridTemplateRows='var(--head) calc(24 * var(--hour))'
  const axis=document.createElement('div')
  axis.className='axis'
  for(let i=1;i<24;i++)axis.insertAdjacentHTML('beforeend','<span style="top:'+i/24*100+'%">'+pad(i)+'</span>')
@@ -407,7 +461,7 @@ function render(){
   }
   const segments=[]
   for(const r of data){
-   if(filter.value&&r.name!==filter.value)continue
+   if(allDay(r)||(filter.value&&r.name!==filter.value))continue
    const a=mins(r.start),b=mins(r.end)
    if(r.day===day)segments.push({r,a,b:b<a?1440:b})
    else if(r.day===iso(add(d,-1))&&b<a&&b>0)segments.push({r,a:0,b})
@@ -483,9 +537,9 @@ function openForm(day,r,m=480){
  $('person').textContent=r?.name||me.name
  $('kind').value=r?.kind||'work'
  $('day').value=day
- $('start').value=r?.start||clock(m)
- $('end').value=r?.end||clock(m+480)
- $('pause').value=r?.pause??0
+ $('start').value=r&&!allDay(r)?r.start:clock(m)
+ $('end').value=r&&!allDay(r)?r.end:clock(m+480)
+ $('pause').value=r&&!allDay(r)?r.pause:0
  $('note').value=r?.note||''
  update()
  $('modal').showModal()
@@ -493,7 +547,14 @@ function openForm(day,r,m=480){
 const read=()=>({kind:$('kind').value,name:editing?.name||me.name,day:$('day').value,start:$('start').value,end:$('end').value,pause:Number($('pause').value),note:$('note').value.trim()})
 function update(){
  const r=read()
- $('duration').textContent=validDuration(r)?hours(lengthOf(r))+(countsAsPaid(r)?' bezahlt':' · zählt nicht zur bezahlten Zeit')+(r.end<r.start?' · Ende am Folgetag':'')+(r.kind==='sick'?' · Das Team sieht „Krank“, aber keine Notiz.':''):'Bitte prüfe Beginn, Ende und Pause.'
+ const fixed=allDay(r)
+ $('times').hidden=$('breakField').hidden=fixed
+ for(const field of ['start','end','pause'])$(field).disabled=fixed||editing?.editable===false
+ const sameDate=data.filter(x=>x.id!==editing?.id&&x.name===r.name&&x.day===r.day)
+ let info=fixed?'Ganztägig · 7 Std. 30 Min. bezahlt':validDuration(r)?hours(lengthOf(r))+(countsAsPaid(r)?' bezahlt':' · zählt nicht zur bezahlten Zeit')+(r.end<r.start?' · Ende am Folgetag':''):'Bitte prüfe Beginn, Ende und Pause.'
+ if(r.kind==='sick')info+=' · Das Team sieht „Krank“, aber keine Notiz.'
+ if(sameDate.some(allDay)||(fixed&&sameDate.length))info+=' Für diesen Tag zählen insgesamt 7 Std. 30 Min.'
+ $('duration').textContent=info
 }
 $('form').oninput=update
 const localData=()=>JSON.parse(localStorage.getItem('schichtzeit-v1')||'[]')
@@ -526,7 +587,15 @@ async function load(){
 async function save(remove){
  if(!me||editing?.editable===false)return
  let r={...read(),id:editing?.id||crypto.randomUUID(),rev:editing?.rev||0,remove}
- if(!remove&&(!r.name||!validDuration(r))){$('error').textContent='Bitte Name und Zeiten prüfen.';return}
+ if(allDay(r)){
+  r.start=r.end=''
+  r.pause=0
+  if(!remove&&data.some(x=>x.id!==r.id&&x.name===r.name&&x.day===r.day&&allDay(x))){
+   $('error').textContent='Es gibt bereits einen Krank- oder Urlaubstag für dieses Datum. Bitte den vorhandenen Eintrag bearbeiten.'
+   return
+  }
+ }
+ if(!remove&&(!r.name||(!allDay(r)&&!validDuration(r)))){$('error').textContent='Bitte Name und Zeiten prüfen.';return}
  if(remove&&!confirm('Diesen Dienst wirklich löschen?'))return
  $('save').disabled=$('del').disabled=$('close').disabled=true
  const conflict='Der Eintrag wurde inzwischen geändert. Bitte schließen und neu öffnen.'
@@ -545,7 +614,7 @@ async function save(remove){
  }
  if(!remove){selected=new Date(r.day+'T12:00');if($('filter').value!==r.name)$('filter').value=''}
  $('modal').close()
- await load();render();if(!remove)focusDay(mins(r.start))
+ await load();render();if(!remove&&!allDay(r))focusDay(mins(r.start))
  }catch(e){$('error').textContent=e.message===conflict?conflict:'Speichern fehlgeschlagen. Bitte erneut versuchen.';await load()}
  finally{$('save').disabled=$('del').disabled=$('close').disabled=false}
 }
