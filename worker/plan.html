@@ -115,7 +115,26 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 #report select{width:100%;margin-top:5px;padding:8px 12px;appearance:auto}
 #report table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}
 #report th,#report td{text-align:right;border-bottom:1px solid #e4e9e9;padding:7px 3px}
-#report th:first-child,#report td:first-child{text-align:left}
+#report th:first-child,#report td:first-child,#report .periods{text-align:left}
+#report th{position:sticky;top:0;background:white}
+#report td{vertical-align:top}
+#report .periods span{display:block;white-space:nowrap}
+#report .periods span+span{margin-top:4px}
+@media(max-width:450px){
+ #report{padding:16px}
+ #report th,#report td{padding:8px 2px}
+ #report table{font-size:13px}
+}
+@media(max-width:374px){
+ #report tr{display:grid;grid-template-columns:1fr 49px 80px}
+ #report thead{position:sticky;top:0;background:white;z-index:1}
+ #report th.periods{display:none}
+ #report td.periods{grid-column:1;grid-row:2;padding-top:0;color:#43595d}
+ #report td:first-child{border-bottom:0;padding-bottom:3px;font-weight:600}
+ #report td:nth-child(3),#report td:nth-child(4){grid-row:1/3}
+ #report td:nth-child(3){grid-column:2}
+ #report td:nth-child(4){grid-column:3}
+}
 #summary{background:#e5f6ef;color:#13584d;padding:12px;border-radius:10px;font-weight:650}
 #preview{max-height:32dvh;overflow:auto}#report p{color:#516269}
 @media(max-width:580px){#export span{display:none}#export{margin-left:auto}#newShift{margin-left:0}nav{gap:5px}}
@@ -127,7 +146,7 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 <label>Monat<input id="month" type="month" required></label>
 <div id="summary"></div>
 <div id="preview"></div>
-<p>Pausen sind bezahlt und in den Stunden enthalten. Nachtdienste zählen zum Starttag. Beide Seiten können den Nachweis unterschreiben.</p>
+<p>Pausen sind bezahlt und in den Stunden enthalten. Nachtdienste (+1) zählen zum Starttag. Beide Seiten können den Nachweis unterschreiben.</p>
 <button class="primary" id="download">PDF herunterladen</button>
 </dialog>
 <dialog id="modal"><form id="form"><div><h2 id="title"></h2><button class="square push" type="button" id="close" aria-label="Schließen">✕</button></div>
@@ -248,11 +267,19 @@ function monthly(){
  }
  return {name,month,label:fmt(first,{month:'long',year:'numeric'}),days,total,breaks,worked}
 }
+function shiftRange(r){
+ return r.start+'–'+r.end+(r.end<r.start?' (+1)':'')
+}
 function preview(){
  const m=monthly()
  $('download').disabled=!m
  $('summary').textContent=m?hours(m.total)+' · '+m.worked+(m.worked===1?' Arbeitstag':' Arbeitstage'):'Bitte Monat auswählen'
- $('preview').innerHTML=!m||!m.worked?'':'<table><tr><th>Tag</th><th>Pause</th><th>Arbeitszeit</th></tr>'+m.days.filter(d=>d.paid).map(d=>'<tr><td>'+d.date+'</td><td>'+hm(d.pause)+'</td><td>'+hm(d.paid)+'</td></tr>').join('')+'</table>'
+ const rows=m?.days.filter(d=>d.paid).map(d=>{
+  const times=d.records.map(r=>'<span>'+esc(shiftRange(r))+'</span>').join('')
+  return '<tr><td>'+d.date+'</td><td class="periods">'+times+'</td><td>'+hm(d.pause)+'</td><td>'+hm(d.paid)+'</td></tr>'
+ }).join('')
+ $('preview').innerHTML=rows?'<table><thead><tr><th>Tag</th><th class="periods">Start – Ende</th><th>Pause</th><th>Arbeitszeit</th></tr></thead><tbody>'+rows+'</tbody></table>':''
+ $('preview').scrollTop=0
 }
 $('download').onclick=()=>{
  const m=monthly()
@@ -279,7 +306,7 @@ $('download').onclick=()=>{
   if(d.weekend)box(y,6.1,'#edf3f3')
   else if(d.paid)box(y,6.1,'#f3fbf9')
   text(d.date,18,y+4.3,9,false,d.weekend?muted:ink)
-  const times=d.records.map(r=>r.start+'–'+r.end+(r.end<r.start?' (+1)':'')).join('  /  ')
+  const times=d.records.map(shiftRange).join('  /  ')
   text(d.records.length>4?d.records.length+' Dienste':times||'–',47,y+4.3,d.records.length>=4?7.3:9)
   text(d.paid?hm(d.pause):'–',155,y+4.3,9,false,muted,'right')
   text(d.paid?hm(d.paid):'–',191,y+4.3,9,!!d.paid,ink,'right')
