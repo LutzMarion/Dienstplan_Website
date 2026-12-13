@@ -1,5 +1,7 @@
 # Dienstplan_Website
 
+[Architektur, Datenbankschema und Hosting im Überblick](docs/architektur.md)
+
 Schichtzeit hat zwei gemeinsame Kalender. Festangestellte sehen ihren Kalender und können den Aushilfenkalender zum Lesen öffnen. Aushilfen sehen nur ihren Kalender. Im normalen Kalender kann jedes Mitglied nur eigene Dienste bearbeiten oder löschen.
 
 Neue Konten werden beim Registrieren per Gruppencode zugeordnet. Bestehende Konten geben den Code einmalig nach der Anmeldung ein. Bis dahin bleiben ihre Dienste ausgeblendet. Dienste ohne Kontozuordnung werden online keiner Gruppe angezeigt. Gruppencodes nur an Mitglieder der jeweiligen Gruppe geben.
