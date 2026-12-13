@@ -241,6 +241,22 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 <p>Krank und Urlaub zählen mit 7:30 Std. pro Tag. Pausen sind bezahlt. Seminare sind reine Vermerke. Arbeitstag ab 06:00 Uhr. (+1) steht für den Folgetag. Beide Seiten können den Nachweis unterschreiben.</p>
 <button class="primary" id="download">PDF herunterladen</button>
 </dialog>
+<style>
+#pauseCheck{width:min(420px,94%);padding:24px}
+#pauseCheck::backdrop{background:#102e3270}
+#pauseCheck h2{display:flex;align-items:center;gap:12px;font-size:21px}
+#pauseCheck svg{width:36px;height:36px;padding:7px;background:#fff0d6;color:#88500a;border-radius:12px}
+#pauseMessage{font-size:16px;line-height:1.55;margin:18px 0 22px}
+#pauseCheck footer{display:flex;gap:10px;margin:0;flex-wrap:wrap}
+#pauseCheck button{flex:1;white-space:nowrap;padding:11px 14px;font-size:14px;color:#234340}
+#pauseCheck .primary{color:white}
+@media(max-width:440px){#pauseCheck footer{flex-direction:column}}
+</style>
+<dialog id="pauseCheck" aria-labelledby="pauseTitle" aria-describedby="pauseMessage">
+<h2 id="pauseTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 10h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2"/></svg>Stimmt deine Pause?</h2>
+<p id="pauseMessage"></p>
+<footer><button id="editPause" class="primary" autofocus>Pause ändern</button><button id="confirmPause">Trotzdem speichern</button></footer>
+</dialog>
 <dialog id="modal"><form id="form"><div><h2 id="title"></h2><button class="square push" type="button" id="close" aria-label="Schließen">✕</button></div>
 <output id="person"></output>
 <label>Typ<select id="kind" required>
@@ -251,7 +267,7 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 </select></label>
 <label>Arbeitstag<input type="date" id="day" required></label>
 <div id="times"><label>Beginn<input type="time" id="start" required></label><label>Ende<input type="time" id="end" required></label></div>
-<label id="breakField">Pause in Minuten<input type="number" id="pause" min="0" max="1439" required></label>
+<label id="breakField">Pause in Minuten<input type="number" id="pause" min="0" max="1439" placeholder="0"></label>
 <fieldset id="tasks"><legend>Tätigkeit <small>Mehrfachauswahl möglich</small></legend><div id="choices"></div></fieldset>
 <label>Notiz (optional)<input id="note" maxlength="200" placeholder="z. B. Einsatzort"></label>
 <p id="duration"></p><p id="error" role="alert"></p><div><button type="button" id="del">Löschen</button><button id="save" class="primary push">Speichern</button></div></form></dialog>
@@ -345,7 +361,7 @@ function showUser(user){
  }
  if(!me){
   serial++;data=[];editing=null;$('arrival').close()
-  $('report').close();$('preview').replaceChildren();$('employee').replaceChildren();$('summary').textContent='';$('modal').close();$('account').close();$('form').reset();$('person').textContent=$('who').textContent=''
+  $('report').close();$('preview').replaceChildren();$('employee').replaceChildren();$('summary').textContent='';$('pauseCheck').close();$('modal').close();$('account').close();$('form').reset();$('person').textContent=$('who').textContent=''
   $('filter').value='';render();return
  }
  $('who').textContent=me.name+' · @'+me.login+' · '+teamNames[me.team]
@@ -828,7 +844,18 @@ async function load(){
  $('status').textContent=local?'Lokale Demo · Nur in diesem Browser gespeichert':teamNames[calendar]+' · Angemeldet als '+me.name
  }catch{$('status').textContent='Plan konnte nicht geladen werden. Bitte Verbindung prüfen.'}
 }
-async function save(remove){
+function editPause(){
+ $('pauseCheck').close()
+ $('pause').focus()
+ $('pause').select()
+}
+$('editPause').onclick=editPause
+$('pauseCheck').oncancel=e=>{e.preventDefault();editPause()}
+$('confirmPause').onclick=()=>{
+ $('pauseCheck').close()
+ if($('modal').open)save(false,true)
+}
+async function save(remove,pauseConfirmed=false){
  if(!me||readOnly()||editing?.editable===false)return
  let r={...read(),id:editing?.id||crypto.randomUUID(),rev:editing?.rev||0,remove}
  if(!remove&&r.day>berlinDay()&&r.kind!=='seminar'){$('error').textContent='Für zukünftige Tage sind nur Seminare möglich.';return}
@@ -841,6 +868,12 @@ async function save(remove){
   }
  }
  if(!remove&&(!r.name||(!allDay(r)&&!validDuration(r)))){$('error').textContent='Bitte Name und Zeiten prüfen.';return}
+ if(!remove&&!pauseConfirmed&&r.kind==='work'&&lengthOf(r)>360&&r.pause<30){
+  const pause=r.pause===0?'keine Pause':r.pause===1?'nur eine Minute Pause':'nur '+r.pause+' Minuten Pause'
+  $('pauseMessage').textContent='Dein Dienst dauert länger als sechs Stunden. Du hast '+pause+' eingetragen. Passt das so?'
+  $('pauseCheck').showModal()
+  return
+ }
  if(remove&&!confirm('Diesen Dienst wirklich löschen?'))return
  $('save').disabled=$('del').disabled=$('close').disabled=true
  const conflict='Der Eintrag wurde inzwischen geändert. Bitte schließen und neu öffnen.'
