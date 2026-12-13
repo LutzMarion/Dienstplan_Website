@@ -11,8 +11,8 @@ main{height:calc(100dvh - 67px);display:flex;flex-direction:column;min-height:44
 .range{font-size:21px;min-width:215px;text-align:center}
 .stats{margin-left:auto;color:#43595d;gap:14px;font-size:14px}
 .stats span+span{padding-left:14px}.filter{margin-left:10px}
-#list{--axis:58px;--day:126px;--hour:76px;--head:58px;overflow:auto;position:relative;flex:1;background:white;border:1px solid #dce2e5;border-radius:15px;isolation:isolate;overscroll-behavior:contain}
-.grid{display:grid;grid-template-columns:var(--axis) repeat(7,minmax(var(--day),1fr));width:max(100%,calc(var(--axis) + 7 * var(--day)));grid-template-rows:var(--head) calc(24 * var(--hour))}
+#list{--axis:58px;--hour:76px;--head:58px;overflow:auto;position:relative;flex:1;background:white;border:1px solid #dce2e5;border-radius:15px;isolation:isolate;overscroll-behavior:contain}
+.grid{display:grid;grid-template-columns:var(--axis) repeat(7,minmax(0,1fr));width:100%;grid-template-rows:var(--head) calc(24 * var(--hour))}
 .head,.axisTitle{position:sticky;top:0;z-index:3;background:white;border:0;border-bottom:1px solid #d8dfe2;border-radius:0;gap:8px;color:#58656c}
 .head,.column{border-left:1px solid #e0e5e8}
 .head b{font-size:19px;color:#243338;line-height:34px;width:34px;border-radius:50%}
@@ -35,23 +35,50 @@ main{height:calc(100dvh - 67px);display:flex;flex-direction:column;min-height:44
 .now{position:absolute;pointer-events:none;width:100%;height:2px;background:#e45555;z-index:1}
 .now:before{content:'';position:absolute;top:-3px;left:-3px;width:8px;height:8px;background:inherit;border-radius:50%}
 footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
-@media(max-width:980px){.stats{order:5;width:100%;justify-content:center}.filter{margin-left:auto}.row{margin:12px 0}}
-@media(max-width:660px){
-nav{height:60px;font-size:18px;gap:7px}.primary{padding:10px;font-size:14px}main{height:calc(100dvh - 61px)}nav,.row{width:94%;margin-inline:auto}main{width:100%}
-.row{gap:5px;margin-block:8px}.range{font-size:16px;flex:1;min-width:0;margin:0;letter-spacing:-.4px}.square{width:35px}.row button{padding:0 6px;min-height:38px}
-.stats{width:auto;font-size:13px;gap:6px;margin:0}.stats span{gap:3px}.stats span+span{padding-left:6px}.stats svg{display:none}
-.filter{order:4;flex:1;min-width:0;margin:0}select{width:100%;min-height:38px;padding:0 24px 0 31px}.filter svg{top:10px;left:7px;width:17px}.filter:after{top:13px;right:11px}
-#list{--axis:39px;--head:49px;--day:max(115px,calc((100vw - 42px) / 3));border-radius:0;border-inline:none}
-.head{padding:0;gap:4px}.axis span{right:7px}footer{margin:6px 12px;font-size:12px}
+.switch{display:flex;padding:3px;background:#e6eeed;border-radius:12px;gap:2px}
+.switch button{border:0;background:transparent;min-height:38px;padding:6px 15px;color:#425c5a;border-radius:9px}
+.switch button[aria-pressed=true]{color:white;background:#09695e}
+#list{overflow-x:hidden}
+.daily .grid{grid-template-columns:var(--axis) minmax(0,1fr)}
+.head,.column{min-width:0}
+.event{container-type:inline-size}
+.event .short{display:none}
+@container(max-width:85px){
+ .event .full{display:none}
+ .event .short{display:block;inset:3px 0 auto;text-align:center;line-height:1.35;font-size:13px}
+ .short small{display:block;font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:-.4px;margin-top:3px}
+}
+@container(max-width:31px){.short small{display:none}.short b{display:block;white-space:nowrap;overflow:hidden}}
+@container(max-width:20px){.short b{display:none}}
+@media(max-width:1150px){
+ .toolbar{margin:10px 0}.stats{order:5;width:100%;justify-content:center}.filter{margin-left:auto}
+}
+@media(max-width:900px){
+ #list:not(.daily){--axis:36px;--head:60px;--hour:54px}
+ #list:not(.daily) .head{padding:0;gap:1px;flex-direction:column;font-size:13px}
+ #list:not(.daily) .head b{font-size:16px;line-height:28px;width:28px}
+ #list:not(.daily) .event{border-left-width:2px;border-radius:4px}
+ #list:not(.daily) .slot:hover:after,#list:not(.daily) .slot:focus-visible:after{content:'+'}
+ .axis span{right:7px}
+ .toolbar{display:grid;grid-template-columns:40px minmax(0,1fr) 40px auto;gap:8px;margin:9px auto;width:95%}
+ .range{min-width:0;font-size:18px;margin:0}
+ .toolbar .square{width:40px}
+ .switch{grid-row:2;grid-column:1/5;justify-self:start;width:48%}
+ .switch button{flex:1;padding:4px}
+ .filter{grid-row:2;grid-column:1/5;width:49%;min-width:0;margin:0;justify-self:end}
+ select{width:100%}
+ .stats{grid-row:3;grid-column:1/5;margin:0;font-size:13px}
+ .stats svg{width:16px;height:16px}
 }
 @media(max-width:660px){
-.row{display:grid;grid-template-columns:35px 1fr 35px auto;gap:6px 4px}
-.range{font-size:clamp(14px,4vw,17px)}
-.filter{grid-row:2;grid-column:1/3;width:65%;max-width:180px}
-.stats{grid-row:2;grid-column:2/5;justify-self:end;pointer-events:none}
-.stats span{white-space:nowrap}
+ nav{height:60px;font-size:18px;gap:7px;width:94%}.primary{padding:10px;font-size:14px}main{height:calc(100dvh - 61px);width:100%}
+ .toolbar{gap:7px 4px}.range{font-size:clamp(14px,4.2vw,17px)}
+ .toolbar button{min-height:38px;padding:0 6px}
+ .switch button{min-height:35px}
+ select{min-height:41px;padding:0 24px 0 32px}.filter svg{top:11px;left:8px;width:17px}.filter:after{top:14px;right:11px}
+ #list{--axis:39px;--head:49px;border-radius:0;border-inline:none}
+ footer{margin:6px 12px;font-size:12px}
 }
-@media(max-width:380px){.filter{width:58%}.stats{font-size:12px}.stats span+span{padding-left:4px}}
 </style>
 <style>
 #gate{min-height:100dvh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 10% 0%,#d1efe8,transparent 58%),radial-gradient(ellipse at 95% 100%,#e0e1fc,transparent 54%),#f7faf9}
@@ -80,7 +107,7 @@ nav{height:60px;font-size:18px;gap:7px}.primary{padding:10px;font-size:14px}main
 </section>
 <dialog id="account"><div class="row"><h2>Mein Konto</h2><button class="push" id="back" aria-label="Schließen">✕</button></div><p id="who"></p><button class="primary" id="logout">Abmelden</button></dialog>
 <div id="app" hidden><header><nav><svg style="width:35px;height:35px" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#09695e"/><g stroke="white" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M27 14A10 10 0 1 1 20 8M18 12v7l5 3"/></g><circle cx="26" cy="9" r="3" fill="#ffce80"/></svg>Schichtzeit<button id="export" class="push" title="Monatsnachweis" aria-label="Monatsnachweis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Monatsnachweis</span></button><button id="profile" style="margin-left:0" aria-label="Mein Konto"></button><button class="primary push" aria-label="Dienst eintragen" id="newShift">Dienst eintragen</button></nav></header>
-<main><div class="row"><button id="prev" class="square" aria-label="Vorherige Woche"></button><strong id="range" class="range"></strong><button id="next" class="square" aria-label="Nächste Woche"></button><button id="today">Heute</button><div class="stats" title="Dienste mit Beginn in dieser Woche"><span id="count"></span><span id="hours"></span></div><div class="filter"><select id="filter" aria-label="Person filtern"><option value="">Ganzes Team</option></select></div></div>
+<main><div class="row toolbar"><button id="prev" class="square" aria-label="Vorherige Woche"></button><strong id="range" class="range"></strong><button id="next" class="square" aria-label="Nächste Woche"></button><button id="today">Heute</button><div class="switch" role="group" aria-label="Kalenderansicht"><button id="weekView" aria-pressed="true">Woche</button><button id="dayView" aria-pressed="false">Tag</button></div><div class="stats" title="Dienste mit Beginn in dieser Woche"><span id="count"></span><span id="hours"></span></div><div class="filter"><select id="filter" aria-label="Person filtern"><option value="">Ganzes Team</option></select></div></div>
 <div id="list" role="region" aria-label="Wochenkalender"></div><footer id="status" role="status"></footer></main></div>
 <style>
 #export{padding:9px;min-height:40px;color:#09695e}
@@ -100,14 +127,14 @@ nav{height:60px;font-size:18px;gap:7px}.primary{padding:10px;font-size:14px}main
 <label>Monat<input id="month" type="month" required></label>
 <div id="summary"></div>
 <div id="preview"></div>
-<p>Pausen sind abgezogen. Nachtdienste zählen zum Starttag. Der Nachweis enthält alle Kalendertage und ein Unterschriftsfeld.</p>
+<p>Pausen sind bezahlt und in den Stunden enthalten. Nachtdienste zählen zum Starttag. Beide Seiten können den Nachweis unterschreiben.</p>
 <button class="primary" id="download">PDF herunterladen</button>
 </dialog>
 <dialog id="modal"><form id="form"><div><h2 id="title"></h2><button class="square push" type="button" id="close" aria-label="Schließen">✕</button></div>
 <output id="person"></output>
 <label>Datum<input type="date" id="day" required></label>
 <div><label>Beginn<input type="time" id="start" required></label><label>Ende<input type="time" id="end" required></label></div>
-<label>Pause in Minuten<input type="number" id="pause" min="0" max="1439" required></label>
+<label>Bezahlte Pause in Minuten<input type="number" id="pause" min="0" max="1439" required></label>
 <label>Notiz (optional)<input id="note" maxlength="200" placeholder="z. B. Einsatzort"></label>
 <p id="duration"></p><p id="error" role="alert"></p><div><button type="button" id="del">Löschen</button><button id="save" class="primary push">Speichern</button></div></form></dialog>
 <script>
@@ -117,8 +144,8 @@ $('prev').innerHTML=icon('M15 6l-6 6 6 6')
 $('next').innerHTML=icon('M9 6l6 6-6 6')
 $('filter').before()
 $('filter').insertAdjacentHTML('beforebegin',icon('M15 20v-2a6 5 0 0 0-12 0v2M9 3a4 4 0 1 0 .01 0M16 4q6 3 0 7m2 3q4 1 3 6'))
-const local=location.protocol==='file:',fmt=(d,options)=>d.toLocaleDateString('de-DE',options),iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),add=(d,i)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+i,12),monday=d=>add(d,-((d.getDay()+6)%7)),mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3)),lengthOf=r=>(mins(r.end)-mins(r.start)+1440)%1440-r.pause,hours=m=>Math.floor(m/60)+' Std.'+(m%60?' '+m%60+' Min.':''),esc=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-let week=monday(new Date()),data=[],editing=null,serial=0
+const local=location.protocol==='file:',fmt=(d,options)=>d.toLocaleDateString('de-DE',options),iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),add=(d,i)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+i,12),monday=d=>add(d,-((d.getDay()+6)%7)),mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3)),lengthOf=r=>(mins(r.end)-mins(r.start)+1440)%1440,validDuration=r=>Number.isInteger(r.pause)&&r.pause>=0&&r.pause<lengthOf(r),hours=m=>Math.floor(m/60)+' Std.'+(m%60?' '+m%60+' Min.':''),esc=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let selected=new Date(),dayMode=false,data=[],editing=null,serial=0
 let me=null,register=false
 const clean=s=>s.normalize('NFKC').trim().replace(/\s+/g,' ')
 const keyFor=s=>clean(s).toLowerCase()
@@ -149,7 +176,7 @@ function showUser(user){
  $('profile').title='Mein Konto · '+me.name
  const initials=me.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase()
  $('profile').innerHTML='<span>'+esc(innerWidth<=580?initials:me.name)+'</span>'
- week=monday(new Date());render();focusDay(new Date(),480)
+ selected=new Date();dayMode=false;render();focusDay(480)
 }
 $('profile').onclick=()=>$('account').showModal()
 $('back').onclick=()=>$('account').close()
@@ -200,8 +227,7 @@ $('export').onclick=async()=>{
  const people=[...new Set([me.name,...data.map(r=>r.name)])].sort((a,b)=>a.localeCompare(b,'de'))
  $('employee').replaceChildren(...people.map(n=>new Option(n,n)))
  $('employee').value=$('filter').value||me.name
- const today=new Date()
- $('month').value=iso(iso(monday(today))===iso(week)?today:add(week,3)).slice(0,7)
+ $('month').value=iso(selected).slice(0,7)
  preview()
  $('report').showModal()
 }
@@ -216,9 +242,9 @@ function monthly(){
  let total=0,breaks=0,worked=0
  for(let d=first;iso(d).startsWith(month+'-');d=add(d,1)){
   const records=selected.filter(r=>r.day===iso(d))
-  const net=records.reduce((n,r)=>n+lengthOf(r),0),pause=records.reduce((n,r)=>n+r.pause,0)
-  total+=net;breaks+=pause;if(net)worked++
-  days.push({date:fmt(d,{weekday:'long'}).slice(0,2)+'  '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.',weekend:[0,6].includes(d.getDay()),net,pause,records})
+  const paid=records.reduce((n,r)=>n+lengthOf(r),0),pause=records.reduce((n,r)=>n+r.pause,0)
+  total+=paid;breaks+=pause;if(paid)worked++
+  days.push({date:fmt(d,{weekday:'long'}).slice(0,2)+'  '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.',weekend:[0,6].includes(d.getDay()),paid,pause,records})
  }
  return {name,month,label:fmt(first,{month:'long',year:'numeric'}),days,total,breaks,worked}
 }
@@ -226,7 +252,7 @@ function preview(){
  const m=monthly()
  $('download').disabled=!m
  $('summary').textContent=m?hours(m.total)+' · '+m.worked+(m.worked===1?' Arbeitstag':' Arbeitstage'):'Bitte Monat auswählen'
- $('preview').innerHTML=!m||!m.worked?'':'<table><tr><th>Tag</th><th>Pause</th><th>Arbeitszeit</th></tr>'+m.days.filter(d=>d.net).map(d=>'<tr><td>'+d.date+'</td><td>'+hm(d.pause)+'</td><td>'+hm(d.net)+'</td></tr>').join('')+'</table>'
+ $('preview').innerHTML=!m||!m.worked?'':'<table><tr><th>Tag</th><th>Pause</th><th>Arbeitszeit</th></tr>'+m.days.filter(d=>d.paid).map(d=>'<tr><td>'+d.date+'</td><td>'+hm(d.pause)+'</td><td>'+hm(d.paid)+'</td></tr>').join('')+'</table>'
 }
 $('download').onclick=()=>{
  const m=monthly()
@@ -247,24 +273,25 @@ $('download').onclick=()=>{
  ctx.fillStyle=ink;ctx.font='bold 50px system-ui';ctx.fillText(m.name,0,62,1790)
  doc.addImage(canvas.toDataURL('image/png'),'PNG',15,29,150,7.5)
  box(40,8,teal)
- for(const [label,x,align] of [['Tag',18,'left'],['Dienstzeiten',47,'left'],['Pause',155,'right'],['Stunden',191,'right']])text(label,x,45.4,9,true,'#ffffff',align)
+ for(const [label,x,align] of [['Tag',18,'left'],['Dienstzeiten',47,'left'],['Pause',155,'right'],['Bezahlt (h:mm)',191,'right']])text(label,x,45.4,9,true,'#ffffff',align)
  let y=48
  for(const d of m.days){
   if(d.weekend)box(y,6.1,'#edf3f3')
-  else if(d.net)box(y,6.1,'#f3fbf9')
+  else if(d.paid)box(y,6.1,'#f3fbf9')
   text(d.date,18,y+4.3,9,false,d.weekend?muted:ink)
   const times=d.records.map(r=>r.start+'–'+r.end+(r.end<r.start?' (+1)':'')).join('  /  ')
   text(d.records.length>4?d.records.length+' Dienste':times||'–',47,y+4.3,d.records.length>=4?7.3:9)
-  text(d.net?hm(d.pause):'–',155,y+4.3,9,false,muted,'right')
-  text(d.net?hm(d.net):'–',191,y+4.3,9,!!d.net,ink,'right')
+  text(d.paid?hm(d.pause):'–',155,y+4.3,9,false,muted,'right')
+  text(d.paid?hm(d.paid):'–',191,y+4.3,9,!!d.paid,ink,'right')
   y+=6.1
  }
  box(y+1,9,'#d7f0e9')
  text('Gesamt  ·  '+m.worked+(m.worked===1?' Arbeitstag':' Arbeitstage'),18,y+7,10,true)
  text(hm(m.breaks),155,y+7,10,true,ink,'right')
  text(hm(m.total),191,y+7,11,true,teal,'right')
- text('Stunden:Minuten nach Pausenabzug. Nachtdienste (+1) zählen zum Starttag.',15,y+15,8.5,false,muted)
- for(const [name,x,width] of [['Ort und Datum',15,67],['Unterschrift',98,97]]){
+ text('Bezahlte Pausen sind in den Stunden enthalten. Nachtdienste (+1) zählen zum Starttag.',15,y+15,8.5,false,muted)
+ text('Der Arbeitgeber bestätigt die aufgeführten Arbeitszeiten mit seiner Unterschrift.',15,259,9,true)
+ for(const [name,x,width] of [['Ort und Datum',15,41],['Unterschrift Mitarbeiter',63,59],['Unterschrift Arbeitgeber',129,66]]){
   const field=new window.jspdf.AcroFormTextField()
   field.fieldName=name;field.Rect=[x,263,width,11];field.fontSize=11;doc.addField(field)
   line(x,275,x+width)
@@ -274,8 +301,18 @@ $('download').onclick=()=>{
 }
 
 function render(){
- const last=add(week,6),same=last.getMonth()===week.getMonth(),filter=$('filter'),chosen=filter.value
- $('range').textContent=(same?week.getDate()+'.':fmt(week,{day:'numeric',month:'short'}))+' – '+fmt(last,{day:'numeric',month:same?'long':'short',year:'numeric'})
+ const previous=$('list').querySelector('.column')
+ const scrollFraction=previous?.offsetHeight?$('list').scrollTop/previous.offsetHeight:0
+ const week=dayMode?selected:monday(selected)
+ const last=add(week,dayMode?0:6),same=last.getMonth()===week.getMonth(),filter=$('filter'),chosen=filter.value
+ $('list').classList.toggle('daily',dayMode)
+ $('list').setAttribute('aria-label',dayMode?'Tageskalender':'Wochenkalender')
+ $('weekView').setAttribute('aria-pressed',String(!dayMode))
+ $('dayView').setAttribute('aria-pressed',String(dayMode))
+ $('prev').setAttribute('aria-label',dayMode?'Vorheriger Tag':'Vorherige Woche')
+ $('next').setAttribute('aria-label',dayMode?'Nächster Tag':'Nächste Woche')
+ document.querySelector('.stats').title=dayMode?'Dienste mit Beginn an diesem Tag':'Dienste mit Beginn in dieser Woche'
+ $('range').textContent=dayMode?fmt(selected,{day:'numeric',month:'long',year:'numeric'}):(same?week.getDate()+'.':fmt(week,{day:'numeric',month:'short'}))+' – '+fmt(last,{day:'numeric',month:same?'long':'short',year:'numeric'})
  const names=[...new Set(data.map(r=>r.name))].sort((a,b)=>a.localeCompare(b,'de'))
  filter.replaceChildren(new Option('Ganzes Team',''))
 
@@ -284,17 +321,17 @@ function render(){
  const rows=data.filter(r=>(!filter.value||r.name===filter.value)&&r.day>=iso(week)&&r.day<=iso(last)).sort((a,b)=>a.start.localeCompare(b.start))
  $('count').innerHTML=icon('M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3')+rows.length+(rows.length===1?' Dienst':' Dienste')
  $('hours').innerHTML=icon('M12 2a10 10 0 1 0 .01 0M12 6v6l4 2')+hours(rows.reduce((a,r)=>a+lengthOf(r),0))
- const scroller=$('list'), left=scroller.scrollLeft, top=scroller.scrollTop
+ const scroller=$('list')
  const grid=document.createElement('div')
  grid.className='grid'
  grid.innerHTML='<div class="axisTitle">Uhr</div>'
- const dates=Array.from({length:7},(_,i)=>add(week,i))
+ const dates=Array.from({length:dayMode?1:7},(_,i)=>add(week,i))
  for(const d of dates){
   const btn=document.createElement('button')
   btn.className='head'+(iso(d)===iso(new Date())?' current':'')
-  btn.innerHTML=fmt(d,{weekday:'long'}).slice(0,2)+' <b>'+d.getDate()+'</b>'
-  btn.title='Dienst am '+fmt(d)+' eintragen'
-  btn.onclick=()=>openForm(iso(d))
+  btn.innerHTML=(dayMode?fmt(d,{weekday:'long'}):fmt(d,{weekday:'long'}).slice(0,2))+' <b>'+d.getDate()+'</b>'
+  btn.title=dayMode?'Dienst am '+fmt(d)+' eintragen':fmt(d)+' in der Tagesansicht öffnen'
+  btn.onclick=()=>dayMode?openForm(iso(d)):switchView(true,d)
   grid.append(btn)
  }
  const axis=document.createElement('div')
@@ -303,7 +340,7 @@ function render(){
  grid.append(axis)
  dates.forEach((d,i)=>{
   const day=iso(d),col=document.createElement('div')
-  col.className='column'+(i>=5?' weekend':'')+(day===iso(new Date())?' current':'')
+  col.className='column'+([0,6].includes(d.getDay())?' weekend':'')+(day===iso(new Date())?' current':'')
   for(let m=0;m<1440;m+=30){
    const slot=document.createElement('button')
    slot.className='slot'
@@ -319,17 +356,16 @@ function render(){
    if(r.day===day)segments.push({r,a,b:b<a?1440:b})
    else if(r.day===iso(add(d,-1))&&b<a&&b>0)segments.push({r,a:0,b})
   }
-  layout(segments,col)
+  layout(segments,col,d)
   grid.append(col)
  })
  scroller.replaceChildren(grid)
- scroller.scrollTop=top
- scroller.scrollLeft=left
+ scroller.scrollTop=scrollFraction*grid.querySelector('.column').offsetHeight
  showTime()
 }
 const pad=n=>String(n).padStart(2,'0'),clock=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60)
 const colors=[['#e3ceef','#a057bd'],['#ffceb0','#ec7021'],['#bdebe2','#16927e'],['#cbdffc','#5086d1'],['#f7cedd','#cf5585'],['#f9e6ae','#cf952d']]
-function layout(items,col){
+function layout(items,col,d){
  items.sort((x,y)=>x.a-y.a||y.b-x.b)
  let group=[],ends=[],until=0
  function paint(){
@@ -342,8 +378,9 @@ function layout(items,col){
    const time=r.start+' – '+r.end+(r.end<r.start?' (+1)':'')
    btn.title=[r.name,time,hours(lengthOf(r)),r.note].filter(Boolean).join(' · ')
    btn.setAttribute('aria-label',btn.title)
-   btn.innerHTML='<div><strong>'+esc(r.name)+'</strong><span>'+time+'</span>'+(r.note?'<span>'+esc(r.note)+'</span>':'')+'</div>'
-   btn.onclick=()=>openForm(r.day,r)
+   const initials=r.name.split(' ').map(part=>part[0]).slice(0,2).join('').toUpperCase()
+   btn.innerHTML='<div class="short"><b>'+esc(initials)+'</b><small>'+r.start+'<br>'+r.end+'</small></div><div class="full"><strong>'+esc(r.name)+'</strong><span>'+time+'</span>'+(r.pause?'<span>'+r.pause+' Min. bezahlte Pause</span>':'')+(r.note?'<span>'+esc(r.note)+'</span>':'')+'</div>'
+   btn.onclick=()=>!dayMode&&btn.offsetWidth<30?switchView(true,d):openForm(r.day,r)
    col.append(btn)
   }
  }
@@ -362,16 +399,22 @@ function showTime(){
  document.querySelector('.now')?.remove()
  if(col)col.insertAdjacentHTML('beforeend','<div class="now" style="top:'+(now.getHours()*60+now.getMinutes())/14.4+'%"></div>')
 }
-function focusDay(day,minute){
- const list=$('list'),cols=list.querySelectorAll('.column'),i=(day.getDay()+6)%7
- list.scrollLeft=Math.max(0,cols[i].offsetLeft-(list.clientWidth+list.querySelector('.axis').offsetWidth-cols[i].offsetWidth)/2)
- list.scrollTop=Math.max(0,(minute-30)*cols[i].offsetHeight/1440)
+function focusDay(minute){
+ const list=$('list')
+ list.scrollTop=Math.max(0,(minute-30)*list.querySelector('.column').offsetHeight/1440)
 }
+function switchView(single,date=selected){
+ selected=date
+ dayMode=single
+ render()
+}
+$('weekView').onclick=()=>switchView(false)
+$('dayView').onclick=()=>switchView(true)
 $('filter').onchange=render
-$('prev').onclick=()=>{week=add(week,-7);render();$('list').scrollLeft=0}
-$('next').onclick=()=>{week=add(week,7);render();$('list').scrollLeft=0}
-$('today').onclick=()=>{week=monday(new Date());render();focusDay(new Date(),480)}
-$('newShift').onclick=()=>openForm(iso(week)===iso(monday(new Date()))?iso(new Date()):iso(week))
+$('prev').onclick=()=>switchView(dayMode,add(selected,dayMode?-1:-7))
+$('next').onclick=()=>switchView(dayMode,add(selected,dayMode?1:7))
+$('today').onclick=()=>{switchView(dayMode,new Date());focusDay(480)}
+$('newShift').onclick=()=>openForm(iso(selected))
 $('close').onclick=()=>$('modal').close()
 function openForm(day,r,m=480){
  editing=r
@@ -393,7 +436,7 @@ function openForm(day,r,m=480){
 const read=()=>({name:editing?.name||me.name,day:$('day').value,start:$('start').value,end:$('end').value,pause:Number($('pause').value),note:$('note').value.trim()})
 function update(){
  const r=read()
- $('duration').textContent=lengthOf(r)>0?hours(lengthOf(r))+' Arbeitszeit'+(r.end<r.start?' · Ende am Folgetag':''):'Bitte prüfe Beginn, Ende und Pause.'
+ $('duration').textContent=validDuration(r)?hours(lengthOf(r))+' bezahlt'+(r.end<r.start?' · Ende am Folgetag':''):'Bitte prüfe Beginn, Ende und Pause.'
 }
 $('form').oninput=update
 const localData=()=>JSON.parse(localStorage.getItem('schichtzeit-v1')||'[]')
@@ -422,7 +465,7 @@ async function load(){
 async function save(remove){
  if(!me||editing?.editable===false)return
  let r={...read(),id:editing?.id||crypto.randomUUID(),rev:editing?.rev||0,remove}
- if(!remove&&(!r.name||!(lengthOf(r)>0))){$('error').textContent='Bitte Name und Zeiten prüfen.';return}
+ if(!remove&&(!r.name||!validDuration(r))){$('error').textContent='Bitte Name und Zeiten prüfen.';return}
  if(remove&&!confirm('Diesen Dienst wirklich löschen?'))return
  $('save').disabled=$('del').disabled=$('close').disabled=true
  const conflict='Der Eintrag wurde inzwischen geändert. Bitte schließen und neu öffnen.'
@@ -439,9 +482,9 @@ async function save(remove){
  if(res.status===409)throw Error(conflict)
  if(!res.ok||await res.json()!==true)throw Error()
  }
- if(!remove){week=monday(new Date(r.day+'T12:00'));if($('filter').value!==r.name)$('filter').value=''}
+ if(!remove){selected=new Date(r.day+'T12:00');if($('filter').value!==r.name)$('filter').value=''}
  $('modal').close()
- await load();render();if(!remove)focusDay(new Date(r.day+'T12:00'),mins(r.start))
+ await load();render();if(!remove)focusDay(mins(r.start))
  }catch(e){$('error').textContent=e.message===conflict?conflict:'Speichern fehlgeschlagen. Bitte erneut versuchen.';await load()}
  finally{$('save').disabled=$('del').disabled=$('close').disabled=false}
 }

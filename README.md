@@ -2,7 +2,9 @@
 
 Schichtzeit ist ein gemeinsamer Wochenkalender für Dienstzeiten. Mitglieder legen mit einem Teamcode ein eigenes Konto an. Der gespeicherte Name wird bei jedem Dienst automatisch übernommen. Im gemeinsamen Kalender können Mitglieder neue eigene Dienste ändern und löschen. Ältere Online-Einträge ohne Kontozuordnung bleiben lesbar.
 
-Über **Monatsnachweis** lässt sich pro Person ein PDF mit Tageszeiten, Pausen, Monatssumme und Unterschriftsfeld herunterladen. Nachtdienste zählen vollständig zum Starttag. Überlappende Dienste werden einzeln gezählt.
+Mit **Woche** und **Tag** wechselst du zwischen sieben Spalten und einem einzelnen Tag. Tippe auf die Überschrift eines Wochentags, um ihn einzeln zu öffnen.
+
+Über **Monatsnachweis** lässt sich pro Person ein PDF mit Tageszeiten, Pausen, Monatssumme und getrennten Unterschriftsfeldern für Mitarbeiter und Arbeitgeber herunterladen. Pausen werden dokumentiert und sind vollständig bezahlt. Das gilt auch für bereits eingetragene Dienste. Nachtdienste zählen vollständig zum Starttag. Überlappende Dienste werden einzeln gezählt.
 
 ## Lokal starten
 
