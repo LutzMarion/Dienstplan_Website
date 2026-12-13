@@ -198,6 +198,14 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 #jump select,#admin select{width:100%;margin-top:5px;padding:8px}
 #jump .row,#admin .row,#correct .row{margin:0 0 12px}
 #jump label,#admin label{margin:0}
+.monthPick,.dayPick{display:grid;gap:3px;text-align:center}
+.monthPick{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dayPick{grid-template-columns:repeat(7,minmax(0,1fr))}
+.dayPick b{padding:7px 0;font-size:13px;color:#516866}
+.monthPick button,.dayPick button{padding:0;border:0;border-radius:8px;min-height:42px}
+.monthPick button{background:#f3f8f7;font-size:clamp(12px,3.5vw,14px)}
+#dateChoices button:hover{background:#e2f5ee}
+#dateChoices button[aria-pressed=true]{background:#09695e;color:white}
 .weekPick{display:grid;grid-template-columns:1.45fr repeat(7,1fr);gap:0;width:100%;padding:0;text-align:center;border:none;border-radius:8px;font-size:14px}
 .weekPick b{color:#087365}.weekPick small{color:#819390;font-size:inherit}
 .weekPick.active,.weekPick:hover{background:#e2f5ee}
@@ -236,8 +244,8 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 </style>
 <dialog id="jump" aria-labelledby="jumpTitle">
 <div class="row"><h2 id="jumpTitle">Woche wählen</h2><button class="push" id="jumpClose" aria-label="Schließen">✕</button></div>
-<div class="row"><button id="earlier" aria-label="Monat zurück">‹</button><label>Monat<select id="pickMonth"></select></label><label>Jahr<select id="pickYear"></select></label><button id="later" aria-label="Monat vor">›</button></div>
-<div id="weeks"></div>
+<div class="row"><button id="earlier" aria-label="Monat zurück">‹</button><label id="pickMonthLabel">Monat<select id="pickMonth"></select></label><label>Jahr<select id="pickYear"></select></label><button id="later" aria-label="Monat vor">›</button></div>
+<div id="dateChoices"></div>
 </dialog>
 <dialog id="activate"><form id="claim"><div><h2>Admin-Zugang</h2><button type="button" class="push" id="cancelClaim" aria-label="Schließen">✕</button></div>
 <p>Der Zugang wird einmalig mit deinem Konto verknüpft.</p>
@@ -664,7 +672,19 @@ function renderWeek(week,rows){
 }
 const monthStart=(d,delta=0)=>new Date(d.getFullYear(),d.getMonth()+delta,1,12)
 let pick
-function showWeeks(d){
+function chooseDate(date){
+ $('jump').close()
+ switchView(dayMode,date,agenda,monthMode)
+}
+function dateButton(date,text,active){
+ const btn=document.createElement('button')
+ btn.textContent=text
+ btn.setAttribute('aria-label',fmt(date,monthMode?{month:'long',year:'numeric'}:{day:'numeric',month:'long',year:'numeric'}))
+ btn.setAttribute('aria-pressed',String(active))
+ btn.onclick=()=>chooseDate(date)
+ return btn
+}
+function showPicker(d){
  pick=monthStart(d)
  const y=pick.getFullYear(),m=pick.getMonth()
  $('pickMonth').replaceChildren()
@@ -673,7 +693,29 @@ function showWeeks(d){
  $('pickYear').replaceChildren()
  for(let n=y-20;n<=y+10;n++)$('pickYear').add(new Option(n,n))
  $('pickYear').value=y
- $('weeks').innerHTML='<div class="weekPick"><b>KW</b>'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<span>'+t+'</span>').join('')+'</div>'
+ $('pickMonthLabel').hidden=monthMode
+ $('earlier').setAttribute('aria-label',monthMode?'Jahr zurück':'Monat zurück')
+ $('later').setAttribute('aria-label',monthMode?'Jahr vor':'Monat vor')
+ const choices=$('dateChoices'),days=['Mo','Di','Mi','Do','Fr','Sa','So']
+ choices.replaceChildren()
+ choices.className=monthMode?'monthPick':dayMode?'dayPick':''
+ if(monthMode){
+  for(let n=0;n<12;n++){
+   const date=new Date(y,n,1,12)
+   choices.append(dateButton(date,fmt(date,{month:'long'}),iso(date)===iso(monthStart(selected))))
+  }
+  return
+ }
+ if(dayMode){
+  choices.innerHTML=days.map(t=>'<b>'+t+'</b>').join('')
+  for(let date=pick;date<monthStart(pick,1);date=add(date,1)){
+   const btn=dateButton(date,date.getDate(),iso(date)===iso(selected))
+   if(date===pick)btn.style.gridColumnStart=(date.getDay()+6)%7+1
+   choices.append(btn)
+  }
+  return
+ }
+ choices.innerHTML='<div class="weekPick"><b>KW</b>'+days.map(t=>'<span>'+t+'</span>').join('')+'</div>'
  for(let mon=monday(pick);mon<monthStart(pick,1);mon=add(mon,7)){
   const first=monday(new Date(add(mon,3).getFullYear(),0,4,12))
   const kw=1+Math.round((mon-first)/604800000)
@@ -685,15 +727,15 @@ function showWeeks(d){
    const date=add(mon,n),tag=date.getMonth()===m?'span':'small'
    btn.innerHTML+='<'+tag+'>'+date.getDate()+'</'+tag+'>'
   }
-  btn.onclick=()=>{$('jump').close();switchView(false,mon)}
-  $('weeks').append(btn)
+  btn.onclick=()=>chooseDate(mon)
+  choices.append(btn)
  }
 }
-$('range').onclick=()=>{showWeeks(selected);$('jump').showModal()}
+$('range').onclick=()=>{showPicker(selected);$('jump').showModal()}
 $('jumpClose').onclick=()=>$('jump').close()
-$('pickYear').onchange=$('pickMonth').onchange=()=>showWeeks(new Date(+$('pickYear').value,+$('pickMonth').value,1,12))
-$('earlier').onclick=()=>showWeeks(monthStart(pick,-1))
-$('later').onclick=()=>showWeeks(monthStart(pick,1))
+$('pickYear').onchange=$('pickMonth').onchange=()=>showPicker(new Date(+$('pickYear').value,+$('pickMonth').value,1,12))
+$('earlier').onclick=()=>showPicker(monthStart(pick,monthMode?-12:-1))
+$('later').onclick=()=>showPicker(monthStart(pick,monthMode?12:1))
 function renderMonth(first,last,rows){
  const grid=document.createElement('div')
  grid.className='monthGrid'
@@ -840,6 +882,7 @@ function render(){
  $('prev').setAttribute('aria-label',monthMode?'Vorheriger Monat':dayMode?'Vorheriger Tag':'Vorherige Woche')
  $('next').setAttribute('aria-label',monthMode?'Nächster Monat':dayMode?'Nächster Tag':'Nächste Woche')
  document.querySelector('.stats').title='Bezahlte Stunden je Arbeitstag ab 06:00 Uhr'
+ $('jumpTitle').textContent=$('range').title=monthMode?'Monat wählen':dayMode?'Tag wählen':'Woche wählen'
  $('range').textContent=monthMode?fmt(selected,{month:'long',year:'numeric'}):dayMode?fmt(selected,{day:'numeric',month:'long',year:'numeric'}):(same?week.getDate()+'.':fmt(week,{day:'numeric',month:'short'}))+' – '+fmt(last,{day:'numeric',month:same?'long':'short',year:'numeric'})
  const names=[...new Set([...(me&&!readOnly()?[me.name]:[]),...data.map(r=>r.name)])].sort((a,b)=>a.localeCompare(b,'de'))
  filter.replaceChildren(new Option('Ganzes Team',''))
