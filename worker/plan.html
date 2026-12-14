@@ -150,7 +150,7 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 #teams button{min-height:37px;padding:6px 13px;border:1px solid #d6e1de;border-radius:20px}
 #teams button[aria-pressed=true]{color:white;background:#09695e;border-color:#09695e}
 #teams button:disabled{background:transparent;color:#365652;border:0;cursor:default}
-#teams small{color:#506365;margin-left:6px}
+
 #tasks{border:0;margin:13px 0 0;padding:0;min-width:0}
 #tasks legend{font-weight:600;font-size:14px;padding:0;margin-bottom:6px}
 #tasks legend small{font-weight:400;color:#53656a}
@@ -263,9 +263,9 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 <label>Pause in Minuten<input id="fixPause" type="number" min="0" required></label>
 <p id="fixError" role="alert"></p><button id="fixSave" class="primary">Änderung speichern</button></form></dialog>
 <dialog id="account"><div class="row"><h2>Mein Konto</h2><button class="push" id="back" aria-label="Schließen">✕</button></div><p id="who"></p><button id="adminLink" hidden>Admin-Bereich</button><button class="primary" id="logout">Abmelden</button></dialog>
-<div id="app" hidden><header><nav><svg style="width:35px;height:35px" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#09695e"/><g stroke="white" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M27 14A10 10 0 1 1 20 8M18 12v7l5 3"/></g><circle cx="26" cy="9" r="3" fill="#ffce80"/></svg>Schichtzeit<button id="export" class="push" title="Monatsnachweis" aria-label="Monatsnachweis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Monatsnachweis</span></button><button id="profile" style="margin-left:0" aria-label="Mein Konto"></button><button class="primary push" aria-label="Dienst eintragen" id="newShift">Dienst eintragen</button></nav></header>
+<div id="app" hidden><header><nav><svg style="width:35px;height:35px" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#09695e"/><g stroke="white" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M27 14A10 10 0 1 1 20 8M18 12v7l5 3"/></g><circle cx="26" cy="9" r="3" fill="#ffce80"/></svg>Schichtzeit<button id="export" class="push" title="Monatsnachweis" aria-label="Monatsnachweis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Monatsnachweis</span></button><button id="profile" style="margin-left:0" aria-label="Mein Konto"></button><div id="shiftAction"><button class="primary push" aria-label="Dienst eintragen" id="newShift">Dienst eintragen</button><small id="readOnly" hidden>Nur Lesen</small></div></nav></header>
 <main><div id="teams" role="group" aria-label="Gruppenkalender">
-<button id="staff" hidden>Festangestellte</button><button id="helpers">Aushilfen</button><small id="readOnly" hidden>Nur Lesen</small>
+<button id="staff" hidden>Festangestellte</button><button id="helpers">Aushilfen</button>
 </div><div class="row toolbar"><button id="prev" class="square" aria-label="Vorherige Woche"></button><button id="range" class="range" aria-haspopup="dialog" title="Woche wählen"></button><button id="next" class="square" aria-label="Nächste Woche"></button><button id="today">Heute</button><div class="switch" role="group" aria-label="Kalenderansicht"><button id="monthView" aria-pressed="false">Monat</button><button id="weekView" aria-pressed="true">Woche</button><button id="dayView" aria-pressed="false">Tag</button><button id="agendaView" aria-label="Wochenliste" aria-pressed="false">Liste</button></div><div class="stats" title="Dienste mit Beginn in dieser Woche"><span id="count"></span><span id="hours"></span></div><div class="filter"><select id="filter" aria-label="Person filtern"><option value="">Ganzes Team</option></select></div></div>
 <div id="list" role="region" aria-label="Wochenkalender"></div><footer id="status" role="status"></footer></main></div>
 <style>
@@ -322,6 +322,60 @@ footer{margin:10px 0 12px;color:#53656a;font-size:13px;text-align:center}
 #pauseCheck button{flex:1;white-space:nowrap;padding:11px 14px;font-size:14px;color:#234340}
 #pauseCheck .primary{color:white}
 @media(max-width:440px){#pauseCheck footer{flex-direction:column}}
+#teams[aria-busy] button{cursor:progress}
+#dateChoices.dayPick{grid-template-rows:auto repeat(6,42px)}
+#dateChoices:has(.weekPick){min-height:278px}
+@media(min-width:901px) and (max-width:970px){.toolbar .filter select{padding-right:25px;padding-left:34px}}
+@media(max-width:360px){.toolbar .filter select{padding-right:19px;font-size:11px}}
+/* Keep controls anchored regardless of permissions, date length and totals. */
+#shiftAction{display:grid;flex:none}
+#shiftAction>*{grid-area:1/1}
+#newShift:disabled{visibility:hidden}
+#readOnly{place-self:stretch;display:grid;place-items:center;font-size:13px;font-weight:600;letter-spacing:0;color:#44615e;background:#edf3f2;border-radius:11px}
+#status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.35em}
+#list{scrollbar-gutter:stable;overflow-anchor:none}
+.toolbar{flex-wrap:nowrap}
+#range{font-variant-numeric:tabular-nums;line-height:1.12}
+.toolbar .switch{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));isolation:isolate}
+.toolbar .switch button{padding-inline:0;background:transparent}
+.switch:before{content:'';position:absolute;inset:3px auto 3px 3px;width:calc((100% - 12px)/4);background:#09695e;border-radius:9px;z-index:-1;transform:translateX(calc(var(--tab,1) * (100% + 2px)))}
+.stats{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(min-width:901px){
+ .toolbar{display:grid;grid-template-columns:44px 255px 44px auto 288px minmax(0,1fr) 180px}
+ #range{margin:0;min-width:0;font-size:20px}
+ .toolbar .filter{margin:0;grid-column:7}
+ .stats{justify-self:end}
+}
+@media(min-width:901px) and (max-width:1390px){
+ .toolbar{grid-template-columns:44px 240px 44px auto minmax(235px,288px) 1fr 180px}
+ .stats{grid-column:1/-1;grid-row:2;margin:0;width:100%;justify-content:center}
+}
+@media(min-width:901px) and (max-width:970px){
+ .toolbar{grid-template-columns:44px 230px 44px auto 220px 1fr 160px}
+ .toolbar .filter{min-width:0}
+ #range{font-size:18px}
+}
+@media(max-width:900px){
+ #range{height:46px}
+ .toolbar .filter{margin:0}
+ .stats{min-height:20px;gap:8px}
+ .stats span{gap:4px}
+ .stats span+span{padding-left:8px}
+}
+@media(max-width:460px){
+ .stats{font-size:clamp(11px,3.2vw,13px)}
+ #range{height:40px}
+}
+@media(max-width:360px){.stats svg{display:none}#readOnly{font-size:11px}}
+@media(prefers-reduced-motion:no-preference){
+ .switch:before{transition:transform 190ms cubic-bezier(.22,.7,.25,1)}
+ .switch button,#teams button{transition:background-color 150ms,color 140ms,border-color 150ms}
+ dialog[open]{animation:openPanel 165ms ease-out}
+ dialog[open]::backdrop{animation:dimPanel 150ms ease-out}
+ #otherDay:not([hidden]),#dateChoices{animation:openPanel 140ms ease-out}
+}
+@keyframes openPanel{from{opacity:0;transform:translateY(6px)}}
+@keyframes dimPanel{from{opacity:0}}
 </style>
 <dialog id="pauseCheck" aria-labelledby="pauseTitle" aria-describedby="pauseMessage">
 <h2 id="pauseTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 10h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2"/></svg>Stimmt deine Pause?</h2>
@@ -396,10 +450,14 @@ $('joinForm').onsubmit=async e=>{
  finally{$('joinSubmit').disabled=false}
 }
 $('joinLogout').onclick=()=>$('logout').click()
-async function selectTeam(team){
- if(!me||me.team!=='staff'||team===calendar)return
- calendar=team;data=[];$('filter').value=''
- render();await load()
+function selectTeam(team){
+ if(me?.team!=='staff'||team===calendar||$('teams').hasAttribute('aria-busy'))return
+ load(team)
+}
+function switchingTeam(busy){
+ $('teams').toggleAttribute('aria-busy',busy)
+ if(busy)$('teams').setAttribute('aria-busy','true')
+ for(const el of document.querySelectorAll('#app nav,.toolbar,#list'))el.inert=busy
 }
 $('staff').onclick=()=>selectTeam('staff')
 $('helpers').onclick=()=>selectTeam('helpers')
@@ -654,7 +712,7 @@ function renderWeek(week,rows){
   line.className='weekLine'+(day===berlinDay()?' current':'')
   line.innerHTML='<button class="stamp" aria-label="Tagesansicht '+fmt(d)+'">'+fmt(d,{weekday:'long'}).slice(0,2)+'<b>'+d.getDate()+'</b></button><div class="records"></div><div class="subtotal">'+(items.some(r=>r.kind!=='seminar')?hm(paidTotal(items)):'–')+'</div><button class="plus" aria-label="Eintrag für '+fmt(d)+'">'+plus+'</button>'
   line.querySelector('.stamp').onclick=()=>switchView(true,d)
-  line.querySelector('.plus').hidden=readOnly()
+  line.querySelector('.plus').style.visibility=readOnly()?'hidden':'visible'
   line.querySelector('.plus').onclick=()=>openForm(day)
   const records=line.querySelector('.records')
   if(!items.length)records.textContent='Kein Eintrag'
@@ -698,6 +756,8 @@ function showPicker(d){
  $('later').setAttribute('aria-label',monthMode?'Jahr vor':'Monat vor')
  const choices=$('dateChoices'),days=['Mo','Di','Mi','Do','Fr','Sa','So']
  choices.replaceChildren()
+ if($('jump').open&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  choices.animate([{opacity:.55},{opacity:1}],{duration:140})
  choices.className=monthMode?'monthPick':dayMode?'dayPick':''
  if(monthMode){
   for(let n=0;n<12;n++){
@@ -857,14 +917,24 @@ async function saveCorrection(confirmed=false){
  finally{$('fixSave').disabled=$('fixClose').disabled=false}
 }
 $('correct').oncancel=e=>{if($('fixSave').disabled)e.preventDefault()}
+const viewIndex=()=>monthMode?0:dayMode?2:agenda?3:1
+function slideCalendar(direction){
+ if(!direction||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ for(const panel of $('list').children){
+  panel.animate([{transform:'translateX('+Math.sign(direction)*14+'px)',opacity:.65},
+                 {transform:'translateX(0)',opacity:1}],
+                {duration:185,easing:'cubic-bezier(.22,.7,.25,1)'})
+ }
+}
 function render(){
+ document.querySelector('.switch').style.setProperty('--tab',viewIndex())
  const guest=readOnly()
  $('staff').hidden=me?.team!=='staff'
  $('helpers').disabled=me?.team!=='staff'
  for(const key of ['staff','helpers'])$(key).setAttribute('aria-pressed',String(calendar===key))
  $('readOnly').hidden=!guest
  $('list').classList.toggle('readonly',guest)
- $('newShift').hidden=guest
+ $('newShift').disabled=guest
  $('export').disabled=guest&&!data.length
  const previous=$('list').querySelector('.column')
  const scrollFraction=previous?.offsetHeight?$('list').scrollTop/previous.offsetHeight:0
@@ -1011,6 +1081,7 @@ function focusDay(minute){
  list.scrollTop=Math.max(0,(offsetOf(minute)-30)*list.querySelector('.column').offsetHeight/1440)
 }
 function switchView(single,date=selected,asList=false,asMonth=false){
+ const from=viewIndex(),delta=date-selected
  const leavingList=(agenda||monthMode)&&!asList&&!asMonth
  monthMode=asMonth
  agenda=asList
@@ -1019,6 +1090,7 @@ function switchView(single,date=selected,asList=false,asMonth=false){
  render()
  if(leavingList)focusDay(480)
  if(agenda||monthMode)$('list').scrollTop=0
+ slideCalendar(viewIndex()-from||delta)
 }
 $('agendaView').onclick=()=>switchView(false,selected,true)
 $('weekView').onclick=()=>!dayMode&&!monthMode&&!agenda?$('range').click():switchView(false)
@@ -1083,21 +1155,24 @@ function update(){
 }
 $('form').oninput=update
 const localData=()=>JSON.parse(localStorage.getItem('schichtzeit-v1')||'[]')
-async function load(){
+async function load(target=calendar){
+ if($('teams').hasAttribute('aria-busy'))return
+ const changing=target!==calendar
+ if(changing)switchingTeam(true)
  const id=++serial
  try{
  let result
  if(local){
   if(!me)return
   const accounts=JSON.parse(localStorage.getItem('schichtzeit-users')||'[]')
-  const members=new Set(accounts.filter(a=>a.team===calendar).map(a=>a.login))
-  result=localData().filter(r=>r.owner?members.has(r.owner):calendar==='staff').map(r=>{
+  const members=new Set(accounts.filter(a=>a.team===target).map(a=>a.login))
+  result=localData().filter(r=>r.owner?members.has(r.owner):target==='staff').map(r=>{
    const editable=!r.owner||r.owner===me.login
    if(!editable&&r.kind==='sick')return {...r,note:'',editable}
    return {...r,editable}
   })
  }else{
-  const response=await fetch(calendar?'/api?team='+calendar:'/api',{cache:'no-store'})
+  const response=await fetch(target?'/api?team='+target:'/api',{cache:'no-store'})
   if(id!==serial)return
   if(response.status===401){if(me)showUser(null);return}
   if(!response.ok)throw Error()
@@ -1109,9 +1184,16 @@ async function load(){
   me.admin=payload.user.admin;me.claimed=payload.user.claimed
   result=payload.rows
  }
- if(JSON.stringify(data)!==JSON.stringify(result)){data=result;render()}
+ if(changing){
+  calendar=target
+  $('filter').value=''
+  data=result
+  render()
+  slideCalendar(target==='helpers'?1:-1)
+ }else if(JSON.stringify(data)!==JSON.stringify(result)){data=result;render()}
  $('status').textContent=local?'Lokale Demo · Nur in diesem Browser gespeichert':teamNames[calendar]+' · Angemeldet als '+me.name
  }catch{$('status').textContent='Plan konnte nicht geladen werden. Bitte Verbindung prüfen.'}
+ finally{if(changing)switchingTeam(false)}
 }
 function editPause(){
  $('pauseCheck').close()
